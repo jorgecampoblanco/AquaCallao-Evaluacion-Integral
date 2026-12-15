@@ -1,7 +1,7 @@
 # 01 · Diagnóstico de riesgos — AquaCallao
 
-**Responsable:** Lucero Helen Corrales Granda · **Curso:** Programación Avanzada de Base de Datos (NRC 30627, Grupo 02, 202620)
-**Actividad:** 1 (diagnóstico integral) y parte de la 4 (contingencia sobre una entrega)
+**Responsable:** Lucero Helen Corrales Granda 
+
 
 ## 1. Qué información protege AquaCallao
 
@@ -32,7 +32,6 @@ Conclusión: ninguna medida del esquema (restricciones, trigger) sustituye las c
 
 ## 3. Relaciones del esquema y dónde interviene el trigger
 
-Diagramas: `diagramas/esquema_er.png` (relaciones) y `diagramas/mapa_componentes.png` (componentes). Fuentes editables: `.mmd`.
 
 ```mermaid
 erDiagram
@@ -58,9 +57,9 @@ erDiagram
 | Trigger de auditoría | Sí (quién, cuándo, antes/después) | No | No (la auditoría vive en la misma base) |
 | Copias completa + diferencial + log (FULL) | No | Sí, restaurando a un estado anterior | Sí, si se guardan fuera del origen |
 
-## 5. Incidente simulado (Actividad 4, parte de Helen)
+## 5. Incidente simulado 
 
-Datos de laboratorio: carga de 1 000 L y entrega de 300 L (`evaluación integral/01_DatosPrueba.sql`), saldo esperado 700 L. Tras las copias, se cambia la entrega objetivo a 350 L (`evaluación integral/05_Contingencia.sql`).
+Datos de laboratorio: carga de 1 000 L y entrega de 300 L , saldo esperado 700 L. Tras las copias, se cambia la entrega objetivo a 350 L.
 
 | Punto | Entrega objetivo | Saldo de la cisterna |
 |---|---|---|
@@ -77,8 +76,4 @@ El saldo por movimientos (1 000 − 350 − 50 − 25 = 575 L) ya no coincide co
 - **¿Cómo ayuda la auditoría?** Identifica la fila exacta (`EntregaID`), el valor anterior y el nuevo, la hora y el usuario, sin reconstruirlo de memoria. Además fija la **hora del incidente**, que permite elegir la copia anterior a ella para restaurar.
 - **Límite:** la auditoría no repara el dato; la recuperación se hace restaurando desde las copias (responsabilidad de Farid).
 
-## 6. Evidencias de esta actividad
-- `01_estado_inicial.png` — salida de `01_DatosPrueba.sql` (carga, entrega, saldo 700 L, `EntregaID`).
-- `07_incidente_auditoria.png` — salida de `05_Contingencia.sql` (350 L y auditoría 300 → 350, mismo `EntregaID`).
 
-*Pendiente: pegar aquí los valores reales observados (EntregaID, horas) una vez ejecutado el laboratorio.*
