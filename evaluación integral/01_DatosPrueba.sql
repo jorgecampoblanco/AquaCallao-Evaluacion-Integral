@@ -5,7 +5,7 @@ SET NOCOUNT ON;
 
 /* ---- Identificadores de laboratorio  ------------ */
 DECLARE @ClienteID  int = 1;
-DECLARE @CisternaID int = 3;
+DECLARE @CisternaID int = 1;
 DECLARE @ProductoID int = 1;
 DECLARE @EntregaID int;
 
