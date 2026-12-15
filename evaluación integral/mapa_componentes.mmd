@@ -1,0 +1,35 @@
+flowchart LR
+    subgraph CAT["Catálogo"]
+        Cliente["dbo.Cliente"]
+        Producto["dbo.Producto"]
+        Cisterna["dbo.Cisterna<br/>SaldoLitros"]
+    end
+    subgraph MOV["Movimientos"]
+        Carga["dbo.CargaAgua<br/>(entradas)"]
+        Entrega["dbo.Entrega<br/>(salidas)"]
+    end
+    subgraph PROC["Procedimientos PA3"]
+        pCarga["usp_RegistrarCarga"]
+        pEntrega["Sp_RegistrarEntrega"]
+    end
+    Trg{{"trg_Entrega_Auditoria<br/>AFTER INSERT/UPDATE/DELETE"}}
+    Aud[("dbo.AuditoriaEntrega")]
+    Fn["Funciones PA4<br/>fn_PorcentajeDisponibleCisterna<br/>fn_EntregasPorSector"]
+    Ctl["Copias y recuperación (EF)<br/>FULL + completo + diferencial + log"]
+
+    Cisterna --> Carga
+    Producto --> Carga
+    Cliente --> Entrega
+    Cisterna --> Entrega
+    Producto --> Entrega
+    pCarga -->|"INSERT + suma saldo"| Carga
+    pCarga -.->|"actualiza"| Cisterna
+    pEntrega -->|"INSERT + resta saldo"| Entrega
+    pEntrega -.->|"actualiza"| Cisterna
+    Entrega ==>|"dispara"| Trg
+    Trg ==>|"inserted / deleted"| Aud
+    Fn -.->|"consulta"| Cisterna
+    Fn -.->|"consulta"| Entrega
+    Ctl -.->|"protege toda la base"| CAT
+    Ctl -.-> MOV
+    Ctl -.-> Aud
