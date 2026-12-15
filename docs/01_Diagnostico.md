@@ -49,6 +49,25 @@ erDiagram
 - **Sin FK hacia `Entrega`:** `AuditoriaEntrega` conserva la huella aun si la fila se borra.
 - **Funciones PA4** (`fn_PorcentajeDisponibleCisterna`, `fn_EntregasPorSector`) solo consultan saldo y reparto, útiles para comparar estados entre copias.
 
+3.1 Transacciones existentes y controles de acceso
+
+Transacciones que ya protegen la consistencia (03_RegistrarCarga.sql, 04_RegistrarEntrega.sql):
+
+Procedimiento	Transacción y validaciones	Qué evita
+usp_RegistrarCarga	BEGIN TRY + transacción explícita; SET XACT_ABORT ON; bloqueo UPDLOCK, ROWLOCK sobre la cisterna; valida litros > 0, cisterna existente y operativa, producto activo y capacidad; ante error hace ROLLBACK y THROW	Carga registrada sin saldo actualizado (o al revés); desbordar la capacidad; dos cargas simultáneas que lean el mismo saldo
+Sp_RegistrarEntrega	Valida litros > 0, cliente y producto activos; en una transacción descuenta el saldo (solo si la cisterna está operativa y el saldo alcanza) e inserta la entrega; si el UPDATE no afecta filas, el error lleva al CATCH y se hace ROLLBACK; devuelve @EntregaID por OUTPUT	Entregar más agua de la que hay; entrega sin descuento de saldo; entrega desde una cisterna inactiva o inexistente
+
+Límite: estas garantías valen solo si el cambio pasa por el procedimiento. Un UPDATE o DELETE directo sobre Entrega no ejecuta ninguna de esas reglas, y eso es justamente el incidente simulado (300 → 350 L).
+
+Controles de acceso (según el plan PA4: roles rol_pa4_consulta y rol_pa4_operador):
+
+Control	Aplicación a AquaCallao
+Mínimo privilegio	Consulta: solo SELECT sobre tablas y reportes. Operador: EXECUTE sobre usp_RegistrarCarga y Sp_RegistrarEntrega, sin UPDATE/DELETE directo sobre Entrega ni Cisterna.
+Efecto sobre el incidente	Si ningún rol operativo tuviera UPDATE directo, el cambio de 300 a 350 L solo podría hacerlo un perfil administrador. El incidente simula justo ese error de un usuario con permisos excesivos.
+Login, usuario y rol	El login vive en la instancia; el usuario en la base; el rol agrupa permisos.
+Después de una restauración	La copia de la base conserva usuarios y roles, pero no los logins (son de la instancia): en otra instancia hay que revisar el vínculo login–usuario (lo comprueba Farid).
+Auditoría	AuditoriaEntrega registra el usuario (SUSER_SNAME()), lo que permite atribuir el cambio; protegerla con permisos de solo lectura para los roles operativos.
+
 ## 4. Qué cubre y qué no cada mecanismo
 
 | Mecanismo | Detecta el error | Corrige el error | Protege ante pérdida de la base |
