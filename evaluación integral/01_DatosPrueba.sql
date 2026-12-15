@@ -3,7 +3,7 @@ USE AquaCallao;
 GO
 SET NOCOUNT ON;
 
-/* ---- Identificadores de laboratorio (acordados con Jorge) ------------ */
+/* ---- Identificadores de laboratorio  ------------ */
 DECLARE @ClienteID  int = 1;
 DECLARE @CisternaID int = 3;
 DECLARE @ProductoID int = 1;
@@ -41,7 +41,7 @@ EXEC dbo.Sp_RegistrarEntrega @ClienteID = @ClienteID, @CisternaID = @CisternaID,
 IF NOT EXISTS (SELECT 1 FROM dbo.Entrega WHERE EntregaID = @EntregaID AND Litros = @LitrosEntrega)
     THROW 50005, 'La entrega objetivo no quedó registrada con los litros esperados.', 1;
 
-/* ---- Consultas de control (CAPTURA 01_estado_inicial.png) -------------
+/* ---- Consultas de control -------------
    Esperado: carga 1000, entrega 300 con su EntregaID, saldo 700.          */
 SELECT  DB_NAME() AS Base, SYSDATETIME() AS Hora,
         @EntregaID AS EntregaID_Objetivo,
