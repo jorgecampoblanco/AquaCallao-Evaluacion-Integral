@@ -11,9 +11,9 @@ La prueba utiliza la cisterna 1 (ABC-123) de AquaCallao, con capacidad de 2000 L
 | 0 | Base inicial | 0 | 0 | 0 | 0 | 0 | 0 | 0 | OK, prueba local |
 | 1 | Primera entrega y respaldo completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 | OK, prueba local |
 | 2 | Segunda entrega y diferencial | 1 | 1000 | 2 | 350 | 650 | 650 | 0 | OK, prueba local |
-| 3 | Tercera entrega y respaldo del log | 1 | 1000 | 3 | 375 | 625 | 625 | 0 | Pendiente |
-| 4 | Incidente confirmado | 1 | 1000 | 3 | 425 | 625 | 575 | 50 | Pendiente |
-| 1 | Restauración del completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 | Pendiente |
+| 3 | Tercera entrega y respaldo del log | 1 | 1000 | 3 | 375 | 625 | 625 | 0 | OK, prueba local |
+| 4 | Incidente confirmado | 1 | 1000 | 3 | 425 | 625 | 575 | 50 | OK, prueba local |
+| 1 | Restauración del completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 | OK, prueba local |
 | 2 | Restauración con diferencial, si se ejecuta | 1 | 1000 | 2 | 350 | 650 | 650 | 0 | Pendiente |
 | 3 | Restauración con log previo, si se ejecuta | 1 | 1000 | 3 | 375 | 625 | 625 | 0 | Pendiente |
 
@@ -29,13 +29,13 @@ La auditoría debe mostrar los INSERT de las entregas confirmadas y, solo en el 
 
 | Captura prevista | Contenido | Estado |
 |---|---|---|
-| P11a_Origen.png | Resumen y detalle del origen afectado (etapa 4) | Pendiente |
-| P11b_Recuperada.png | Resumen y detalle del destino (etapa 1, completo) | Pendiente |
+| [P11a_Origen.webp](../evidencias/jorge/P11a_Origen.webp) | Resumen y detalle del origen afectado (etapa 4) | OK, local |
+| [P11b_Recuperada.webp](../evidencias/jorge/P11b_Recuperada.webp) | Resumen y detalle del destino (etapa 1, completo) | OK, local |
 | P12a_Objetos.png | Objetos y auditoría del destino | Pendiente |
 | P12b_Permisos.png | Usuarios y roles del destino, cuando corresponda | Pendiente |
 
-En la prueba local del 17/12/2026 se verificaron las etapas 0, 1 y 2 con ValidacionDatos y ValidacionAuditoria en OK. Se observaron 0, 1 y 2 registros INSERT, respectivamente, sin UPDATE. Los respaldos completo y diferencial devolvieron sus rutas, y el modo FULL fue confirmado. Las capturas locales se conservarán y se contrastarán con la ejecución conjunta; aún no se ha validado la restauración.
+En el ensayo local del 17/12/2026, las etapas 0 a 4 y la recuperación del completo mostraron ValidacionDatos y ValidacionAuditoria en OK. El historial registra el completo de las 06:06:25, el diferencial de las 06:11:21 y el log de las 06:15:39. El incidente modificó EntregaID 1 de 300 a 350 L a las 06:25:30 y registró un desfase de 50 L. La base AquaCallao_Recuperada quedó ONLINE y validó el estado del completo (300 L entregados, 700 L de saldo y un INSERT sin UPDATE). Las capturas de este ensayo están en [evidencias/jorge](../evidencias/jorge/). Falta la captura específica de todos los objetos recuperados y contrastar los resultados con la ejecución conjunta.
 
 ## Interpretación
 
-Si la restauración se realiza solo con el respaldo completo, se espera recuperar la entrega original de 300 L, un saldo de 700 L y su auditoría INSERT. Las dos entregas posteriores no pertenecen a ese respaldo. La restauración con diferencial y log, si se ejecuta, tendrá sus propias evidencias y será evaluada por separado. Los resultados reales se completarán después de la ejecución conjunta.
+La restauración local del respaldo completo recuperó la entrega original de 300 L, un saldo de 700 L y su auditoría INSERT. Las dos entregas posteriores no pertenecen a ese respaldo. La restauración con diferencial y log, si se ejecuta, tendrá sus propias evidencias y será evaluada por separado. Los resultados reales se completarán después de la ejecución conjunta.
