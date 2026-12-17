@@ -5,7 +5,7 @@ SET NOCOUNT ON;
 /* ---- Entrega objetivo: pegar el EntregaID que mostró 01_DatosPrueba.sql.
         Si se deja NULL se busca la única entrega de 300 L de la cisterna de prueba. */
 DECLARE @EntregaID  int = NULL;
-DECLARE @CisternaID int = 3;
+DECLARE @CisternaID int = 1;
 DECLARE @LitrosOriginal int = 300;
 DECLARE @LitrosNuevo    int = 350;
 
