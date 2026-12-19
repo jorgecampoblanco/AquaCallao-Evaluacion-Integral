@@ -61,13 +61,33 @@ Antes de restaurar, verificar posiciones con `RESTORE HEADERONLY`, nombres lógi
 2. Ejecutar `01_DatosPrueba.sql` una sola vez sobre una cisterna limpia.
 3. Ejecutar `02_Configuracion.sql` para establecer el modelo FULL.
 4. Ejecutar `03_BackupCompleto.sql`.
-5. Registrar otra entrega de 50 L con `Sp_RegistrarEntrega` y ejecutar `04_BackupDiferencial.sql`.
-6. Registrar otra entrega de 25 L y ejecutar `04B_BackupLog.sql`.
+5. Registrar otra entrega de 50 L con el bloque de T-SQL indicado abajo y ejecutar `04_BackupDiferencial.sql`.
+6. Registrar otra entrega de 25 L con el mismo procedimiento, cambiando los litros, y ejecutar `04B_BackupLog.sql`.
 7. Consultar `04C_HistorialBackup.sql`.
 8. Ejecutar `05_Contingencia.sql` una sola vez, después del LOG.
 9. Ejecutar `06_InspeccionBackup.sql` y revisar posiciones, nombres lógicos, base diferencial y LSN.
 10. Completar los valores reales de `07_Restauracion.sql` y aplicar FULL, DIFFERENTIAL y LOG en orden.
 11. Ejecutar `08_Validacion.sql` en el origen con etapa 4 y en el destino recuperado con etapa 3.
+
+### Registro de las entregas adicionales
+
+Ejecutar cada bloque por separado, sobre `AquaCallao`, después del FULL para los 50 L y después del diferencial para los 25 L. Se utiliza el procedimiento PA3 `dbo.Sp_RegistrarEntrega`, que descuenta el saldo y devuelve el identificador creado:
+
+```sql
+USE AquaCallao;
+GO
+DECLARE @EntregaID int;
+EXEC dbo.Sp_RegistrarEntrega
+    @ClienteID = 1,
+    @CisternaID = 1,
+    @ProductoID = 1,
+    @Litros = 50,
+    @EntregaID = @EntregaID OUTPUT;
+SELECT @EntregaID AS EntregaIDRegistrada;
+GO
+```
+
+Para la tercera entrega, repetir el bloque cambiando `@Litros = 50` por `@Litros = 25`. No ejecutar ambos bloques juntos ni repetirlos accidentalmente: cada ejecución registra una entrega real y modifica el saldo. Antes de cada una, confirmar que la base y la cisterna corresponden al hito esperado.
 
 **Importante:** no repetir los scripts iniciales sobre una cisterna que ya tenga movimientos o la contingencia aplicada. Para repetir la práctica, preparar una base o cisterna limpia.
 
