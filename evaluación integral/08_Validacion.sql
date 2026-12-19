@@ -5,7 +5,7 @@ SET NOCOUNT ON;
 DECLARE @CisternaID int = 1;
 DECLARE @Etapa int = 1;
 
-IF DB_NAME() NOT IN (N'AquaCallao', N'AquaCallao_Recuperada')
+IF DB_NAME() NOT IN (N'AquaCallao', N'AquaCallao_EF_Restaurada')
     THROW 51000, N'Seleccione la base de datos del laboratorio.', 1;
 
 IF @Etapa NOT BETWEEN 0 AND 4
