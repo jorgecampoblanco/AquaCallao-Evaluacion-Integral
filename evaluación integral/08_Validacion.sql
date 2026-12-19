@@ -1,9 +1,9 @@
 /*
    Ejecutar por separado en cada base:
    - Origen afectado: USE AquaCallao;          SET @Etapa = 4;
-   - Destino FULL:    USE AquaCallao_EF_Restaurada; SET @Etapa = 1;
-   - Destino DIFF:    USE AquaCallao_EF_Restaurada; SET @Etapa = 2;
-   - Destino LOG:     USE AquaCallao_EF_Restaurada; SET @Etapa = 3;
+   - Destino FULL:    USE AquaCallao_Recuperada; SET @Etapa = 1;
+   - Destino DIFF:    USE AquaCallao_Recuperada; SET @Etapa = 2;
+   - Destino LOG:     USE AquaCallao_Recuperada; SET @Etapa = 3;
 
    Las etapas 2 y 3 solo aplican si Farid realiza esas restauraciones opcionales.
 */
@@ -16,8 +16,8 @@ DECLARE @Etapa int = 1;
 DECLARE @Placa varchar(10) = 'ABC-123';
 DECLARE @CisternaID int;
 
-IF DB_NAME() NOT IN (N'AquaCallao', N'AquaCallao_EF_Restaurada')
-    THROW 51000, N'Seleccione AquaCallao o AquaCallao_EF_Restaurada.', 1;
+IF DB_NAME() NOT IN (N'AquaCallao', N'AquaCallao_Recuperada')
+    THROW 51000, N'Seleccione AquaCallao o AquaCallao_Recuperada.', 1;
 
 IF @Etapa NOT BETWEEN 0 AND 4
     THROW 51001, N'La etapa debe estar entre 0 y 4.', 1;
