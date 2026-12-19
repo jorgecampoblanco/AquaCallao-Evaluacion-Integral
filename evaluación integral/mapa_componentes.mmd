@@ -1,5 +1,5 @@
 flowchart LR
-    subgraph SEG["Seguridad PA4: usuarios esperados no encontrados; configuración pendiente"]
+    subgraph SEG["Seguridad PA4: configurada después de RESTORE"]
         OP["Operador"]
         GES["Gestor de catálogo"]
         AUD["Auditor de reportes"]
@@ -10,7 +10,7 @@ flowchart LR
             RC["usp_RegistrarCliente"]
             CA["usp_RegistrarCarga"]
             EN["Sp_RegistrarEntrega"]
-            RP["usp_ReporteEntregasPorSector<br/>definido en PA3, instalación pendiente"]
+            RP["usp_ReporteEntregasPorSector<br/>instalado después de RESTORE"]
         end
         subgraph MODELO["Modelo físico"]
             CL["Cliente"]
@@ -28,12 +28,12 @@ flowchart LR
         INC["Incidente UPDATE 300 a 350 L"]
     end
 
-    GES -. permiso previsto .-> RC
-    OP -. permiso previsto .-> CA
-    OP -. permiso previsto .-> EN
-    AUD -. lectura prevista .-> FE
-    AUD -. consulta prevista .-> FC
-    AUD -. consulta prevista .-> RP
+    GES -. permiso asignado .-> RC
+    OP -. permiso asignado .-> CA
+    OP -. permiso asignado .-> EN
+    AUD -. lectura asignada .-> FE
+    AUD -. consulta asignada .-> FC
+    AUD -. consulta asignada .-> RP
     RC --> CL
     CA --> TX
     EN --> TX
@@ -64,8 +64,9 @@ flowchart LR
         R3["RESTORE LOG / RECOVERY"]
         DEST["AquaCallao_Recuperada<br/>ONLINE / FULL"]
         VAL["08_Validacion.sql<br/>Datos, auditoría, historial e inventario"]
-        VSEC["09_ValidacionSeguridad.sql<br/>Diagnóstico de permisos"]
-        INTEG["DBCC CHECKDB<br/>0 errores de asignación y consistencia"]
+        VSEC["09_ValidacionSeguridad.sql<br/>Permisos efectivos P18"]
+        INTEG["DBCC CHECKDB histórico<br/>0 errores de asignación y consistencia"]
+        POST["Integración posterior: scripts 10 y 11<br/>Reporte y seguridad sin nuevos respaldos"]
     end
     ORIG --> F
     ORIG --> D
@@ -78,3 +79,7 @@ flowchart LR
     ORIG --> VSEC
     DEST --> VSEC
     DEST --> INTEG
+    ORIG --> POST
+    DEST --> POST
+    POST --> VAL
+    POST --> VSEC

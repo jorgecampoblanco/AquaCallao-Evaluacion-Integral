@@ -34,9 +34,9 @@ OK en el origen indica que el incidente coincide con lo esperado para la etapa 4
 
 El archivo 08_Validacion.sql compara ambas bases en una ejecución: @EtapaOrigen = 4 y @EtapaRecuperada = 3. No modifica los datos de las bases de evidencia.
 
-## Inventario y seguridad
+## Inventario y seguridad inmediatamente después de RESTORE
 
-Se observaron 12 de 13 objetos esperados en ambas bases: 6 tablas, 3 procedimientos, 2 funciones y el trigger de auditoría habilitado. El procedimiento dbo.usp_ReporteEntregasPorSector no apareció en ninguna de las dos bajo la conexión utilizada. Su definición está en pa3_base/06_reporte_sector.sql. Esto indica una integración pendiente; no prueba una pérdida de objetos durante RESTORE. Conservar el resultado original y no instalar objetos en las bases históricas únicamente para cambiar la evidencia.
+Se observaron 12 de 13 objetos esperados en ambas bases: 6 tablas, 3 procedimientos, 2 funciones y el trigger de auditoría habilitado. El procedimiento dbo.usp_ReporteEntregasPorSector no apareció en ninguna de las dos bajo la conexión utilizada. Su definición está en pa3_base/06_reporte_sector.sql. Esto identificó una integración pendiente en la prueba histórica, no una pérdida demostrada de objetos durante RESTORE. Se conserva P14 como diagnóstico inicial.
 
 Se ejecutó `09_ValidacionSeguridad.sql` sobre las dos bases, sin DML sobre las tablas de negocio. La consulta de membresías no devolvió filas para los roles esperados. Los seis resultados de diagnóstico (tres usuarios por base) indicaron USUARIO NO ENCONTRADO y los campos de permisos quedaron en NULL.
 
@@ -46,11 +46,49 @@ Se ejecutó `09_ValidacionSeguridad.sql` sobre las dos bases, sin DML sobre las 
 | usr_gestor | No encontrado | No encontrado |
 | usr_auditor | No encontrado | No encontrado |
 
-Los valores NULL indican que el permiso no se pudo evaluar bajo ese usuario, no que esté denegado o concedido. P16 documenta el estado observado. La configuración de seguridad sigue pendiente de integración; no constituye un fallo de restauración ni evidencia de mínimo privilegio implementado.
+Los valores NULL indican que el permiso no se pudo evaluar bajo ese usuario, no que esté denegado o concedido. P16 documenta el estado inicial observado; no constituye evidencia de mínimo privilegio implementado ni un fallo de restauración.
 
 ## Integridad
 
 El 19/12/2026 se ejecutó DBCC CHECKDB sobre AquaCallao_Recuperada. La ejecución finalizó a las 02:56:40 y el resumen indica **0 errores de asignación y 0 errores de consistencia**. La evidencia definitiva P15 sustituye la captura intermedia. Este resultado confirma la integridad comprobada por DBCC en ese momento.
+
+## Integración posterior a la restauración
+
+Se incorporó el procedimiento de reportes y se configuraron los permisos de base de datos en ambas bases mediante DDL autorizado. No se modificaron las filas del caso ni se ejecutaron nuevos BACKUP o RESTORE.
+
+### Reporte por sector (script 10)
+
+| Base | Sector | Total de entregas | Total de litros | Procedimiento | Validación |
+|---|---|---:|---:|---|---|
+| AquaCallao | Ventanilla | 3 | 425 | PRESENTE | OK |
+| AquaCallao_Recuperada | Ventanilla | 3 | 375 | PRESENTE | OK |
+
+El resultado P17 comprueba que el procedimiento faltante ya está instalado y funciona en ambas bases. P14 conserva el inventario histórico de 12/13 objetos. P19 no muestra completo el cuadro del inventario; no se presenta como una captura independiente de los 13 objetos.
+
+### Seguridad (scripts 11 y 09)
+
+Se crearon los tres usuarios de prueba y sus respectivos roles en cada base. P18 acredita seis membresías y seis consultas de permisos (todas con Existe=1 y Estado=CONSULTADO). Los permisos efectivos mostrados coinciden entre las bases:
+
+| Permiso | usr_operador | usr_gestor | usr_auditor |
+|---|---:|---:|---:|
+| Ejecutar carga | 1 | 0 | 0 |
+| Ejecutar entrega | 1 | 0 | 0 |
+| INSERT directo en CargaAgua | 0 | 0 | 0 |
+| INSERT directo en Entrega | 0 | 0 | 0 |
+| UPDATE directo en Entrega | 0 | 0 | 0 |
+| UPDATE directo del saldo | 0 | 0 | 0 |
+| Insertar Cliente | 0 | 1 | 0 |
+| Eliminar Cliente | 0 | 0 | 0 |
+| Leer Entrega | 1 | 0 | 1 |
+| Leer AuditoriaEntrega | 0 | 0 | 1 |
+
+1 indica permiso efectivo consultado; 0 indica que ese permiso no está habilitado para el usuario evaluado. Los usuarios se crearon WITHOUT LOGIN; la prueba verifica autorización en la base mediante EXECUTE AS USER, no autenticación del servidor. Se aplicaron después de la recuperación, por lo que no se atribuyen a la cadena de los respaldos históricos.
+
+### Revalidación de los datos (script 08)
+
+P19 verifica nuevamente los estados ONLINE/FULL, una carga de 1000 L, tres entregas, los saldos 625/575 y 625/625 en origen y destino respectivamente, las auditorías de las etapas 4 y 3 y la cadena con resultado OK: FULL + DIFERENCIAL + LOG. La modificación de 300 a 350 L sigue en el origen y no en el destino. Las nuevas configuraciones no alteraron los movimientos comprobados.
+
+Los scripts 10 y 11 se publican con autorización desactivada (0); se habilitó (1) únicamente durante la integración. No repetir la escritura sobre las bases de evidencia; usar el script 09 para comprobar los permisos y las consultas previas para revisar los resultados.
 
 ## Evidencias
 
@@ -59,11 +97,13 @@ El 19/12/2026 se ejecutó DBCC CHECKDB sobre AquaCallao_Recuperada. La ejecució
 | [P11a](../evidencias/jorge/P11a_Origen.webp) y [P11b](../evidencias/jorge/P11b_Recuperada.webp) | Prueba original de origen y recuperación FULL | Históricas |
 | [P12](../evidencias/jorge/P12_ValidacionComparativa.png) | Comparación final de datos y auditoría | Disponible |
 | [P13](../evidencias/jorge/P13_RestauracionEncadenada.webp) | Historial D 1003, I 1004, L 1005 y Recovery 0/0/1 | Comprobado |
-| [P14](../evidencias/jorge/P14_IntegracionObjetos.png) | Inventario final | Disponible |
+| [P14](../evidencias/jorge/P14_IntegracionObjetos.png) | Inventario histórico: 12 de 13 objetos | Disponible |
 | [P15](../evidencias/jorge/P15_IntegridadRecuperada.png) | DBCC CHECKDB | Comprobado: 0 errores de asignación y consistencia |
-| [P16](../evidencias/jorge/P16_DiagnosticoSeguridad.webp) | Diagnóstico: usuarios esperados no encontrados | Comprobado; configuración pendiente |
-| Video público de YouTube | Sustentación de los cinco integrantes | Pendiente |
+| [P16](../evidencias/jorge/P16_DiagnosticoSeguridad.webp) | Diagnóstico histórico: usuarios esperados no encontrados | Disponible |
+| [P17](../evidencias/jorge/P17_IntegracionReporte.webp) | Reporte por sector en ambas bases | OK |
+| [P18](../evidencias/jorge/P18_SeguridadImplementada.webp) | Roles, usuarios y permisos efectivos | Comprobado |
+| [P19](../evidencias/jorge/P19_ValidacionPosterior.webp) | Revalidación de datos, auditoría y restauración | OK |
 
 ## Conclusión
 
-La recuperación conserva la carga y las tres entregas legítimas, elimina del estado recuperado la modificación posterior al LOG y restablece la igualdad entre saldo registrado y calculado. La base original se conserva como evidencia de la contingencia. DBCC CHECKDB registró cero errores de asignación y de consistencia. La instalación pendiente del procedimiento de reportes y la configuración de seguridad se distinguen de la restauración histórica exitosa.
+La recuperación conserva la carga y las tres entregas legítimas, elimina del estado recuperado la modificación posterior al LOG y restablece la igualdad entre saldo registrado y calculado. La base original se conserva como evidencia de la contingencia. DBCC CHECKDB registró cero errores de asignación y de consistencia. El reporte y los controles de acceso a nivel de base se incorporaron y validaron posteriormente, sin afectar los movimientos ni repetir la restauración. Las evidencias distinguen la restauración histórica de esta integración posterior.
