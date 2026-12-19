@@ -2,156 +2,101 @@
    EVALUACION INTEGRAL - AQUACALLAO
    Archivo: 07_Restauracion.sql
    Responsable: Farid Alessandro Mori Barrientos
-   Objetivo: restaurar el respaldo completo en un destino independiente,
-             comprobar que quede ONLINE y revisar objetos y permisos.
 
-   Alcance minimo: restauracion del respaldo completo (300 L entregados,
-   saldo de 700 L). La restauracion diferencial y del log no se ejecuta
-   en esta version.
+   Restauracion encadenada FULL + DIFFERENTIAL + LOG.
+   Las posiciones FILE, nombres logicos y rutas deben obtenerse de
+   06_InspeccionBackup.sql y 04C_HistorialBackup.sql. No asumirlos.
 */
 
 USE master;
 GO
 SET NOCOUNT ON;
 
--- Verificar que exista la base de origen.
+DECLARE @RutaCompleto nvarchar(4000) = N'C:\Backups\AquaCallao_Full.bak';
+DECLARE @RutaDiferencial nvarchar(4000) = N'C:\Backups\AquaCallao_Diff.bak';
+DECLARE @RutaLog nvarchar(4000) = N'C:\Backups\AquaCallao_Log.trn';
+
+-- Completar con Position de HEADERONLY.
+DECLARE @FileCompleto int = NULL;
+DECLARE @FileDiferencial int = NULL;
+DECLARE @FileLog int = NULL;
+
+-- Completar con LogicalName de FILELISTONLY y rutas de destino validas.
+DECLARE @LogicalDatos sysname = NULL;
+DECLARE @LogicalLog sysname = NULL;
+DECLARE @DestinoDatos nvarchar(4000) = N'C:\SQLData\AquaCallao_Recuperada.mdf';
+DECLARE @DestinoLog nvarchar(4000) = N'C:\SQLData\AquaCallao_Recuperada_log.ldf';
+
 IF DB_ID(N'AquaCallao') IS NULL
-    THROW 51001, N'No existe la base de origen AquaCallao en esta instancia.', 1;
+    THROW 51001, N'No existe la base de origen AquaCallao.', 1;
 
--- No sobrescribir una restauracion existente.
 IF DB_ID(N'AquaCallao_Recuperada') IS NOT NULL
-    THROW 51002, N'El destino AquaCallao_Recuperada ya existe. No se sobrescribira; revisar antes de continuar.', 1;
+    THROW 51002, N'El destino AquaCallao_Recuperada ya existe. Revisarlo antes de continuar.', 1;
 
--- Comprobar el respaldo y sus archivos antes de restaurar.
--- Confirmar que la ruta y los LogicalName coincidan con la instancia.
-RESTORE HEADERONLY
-FROM DISK = N'C:\Backups\AquaCallao_Full.bak';
+IF @FileCompleto IS NULL OR @FileDiferencial IS NULL OR @FileLog IS NULL
+   OR @LogicalDatos IS NULL OR @LogicalLog IS NULL
+    THROW 51003, N'Completar FILE y LogicalName con los resultados reales de HEADERONLY y FILELISTONLY.', 1;
 
-RESTORE FILELISTONLY
-FROM DISK = N'C:\Backups\AquaCallao_Full.bak'
-WITH FILE = 1;
+IF @FileCompleto < 1 OR @FileDiferencial < 1 OR @FileLog < 1
+    THROW 51004, N'Las posiciones FILE deben ser enteros positivos.', 1;
 
-RESTORE VERIFYONLY
-FROM DISK = N'C:\Backups\AquaCallao_Full.bak'
-WITH FILE = 1, CHECKSUM;
+IF @RutaCompleto = N'' OR @RutaDiferencial = N'' OR @RutaLog = N''
+    THROW 51005, N'Completar las rutas fisicas de los respaldos.', 1;
+
+-- Inspeccionar los medios y revisar los resultados antes de restaurar.
+RESTORE HEADERONLY FROM DISK = @RutaCompleto;
+RESTORE FILELISTONLY FROM DISK = @RutaCompleto WITH FILE = 1;
+RESTORE VERIFYONLY FROM DISK = @RutaCompleto WITH FILE = 1, CHECKSUM;
+
+RESTORE HEADERONLY FROM DISK = @RutaDiferencial;
+RESTORE VERIFYONLY FROM DISK = @RutaDiferencial WITH FILE = 1, CHECKSUM;
+
+RESTORE HEADERONLY FROM DISK = @RutaLog;
+RESTORE VERIFYONLY FROM DISK = @RutaLog WITH FILE = 1, CHECKSUM;
 GO
 
 /*
-   Antes de ejecutar RESTORE DATABASE:
-   1. Confirmar Position en HEADERONLY y ajustar FILE si corresponde.
-   2. Confirmar LogicalName de datos y log en FILELISTONLY.
-   3. Confirmar que C:\SQLData exista y que el servicio SQL Server pueda escribir.
-   4. Si LogicalName difiere de AquaCallao / AquaCallao_log, reemplazarlo abajo.
+   VALIDACIONES MANUALES OBLIGATORIAS:
+   1. Los tres medios pertenecen a AquaCallao.
+   2. El FULL elegido es la base del diferencial, no COPY_ONLY.
+   3. DifferentialBaseLSN y DifferentialBaseGUID del DIFF corresponden
+      al FULL seleccionado.
+   4. FirstLSN/LastLSN de LOG mantienen continuidad despues del DIFF.
+   5. FILE es la Position real de HEADERONLY para cada medio.
+   6. LogicalName sale de FILELISTONLY y las carpetas de destino existen.
+   7. VERIFYONLY comprueba lectura, no garantiza por si solo una cadena valida.
+
+   Una vez confirmada la informacion anterior, ejecutar las tres sentencias
+   de restauracion siguientes sustituyendo los marcadores por los valores
+   inspeccionados. No ejecutar las plantillas sin completar.
 */
 
-RESTORE DATABASE [AquaCallao_Recuperada]
-FROM DISK = N'C:\Backups\AquaCallao_Full.bak'
-WITH
-    FILE = 1,
-    MOVE N'AquaCallao'     TO N'C:\SQLData\AquaCallao_Recuperada.mdf',
-    MOVE N'AquaCallao_log' TO N'C:\SQLData\AquaCallao_Recuperada_log.ldf',
-    RECOVERY,
-    STATS = 10;
-GO
+-- PASO 1: restaurar FULL y mantener la base en NORECOVERY.
+-- RESTORE DATABASE [AquaCallao_Recuperada]
+-- FROM DISK = N'<RUTA_FULL>'
+-- WITH FILE = <POSITION_FULL>,
+--      MOVE N'<LOGICAL_DATA>' TO N'<DESTINO_MDF>',
+--      MOVE N'<LOGICAL_LOG>' TO N'<DESTINO_LDF>',
+--      NORECOVERY, STATS = 10;
+-- GO
 
--- Confirmar que el destino se encuentre disponible.
-SELECT
-    name AS BaseDatos,
-    state_desc AS Estado,
-    recovery_model_desc AS ModeloRecuperacion
-FROM sys.databases
-WHERE name = N'AquaCallao_Recuperada';
-GO
+-- PASO 2: aplicar el diferencial correspondiente y mantener NORECOVERY.
+-- RESTORE DATABASE [AquaCallao_Recuperada]
+-- FROM DISK = N'<RUTA_DIFFERENTIAL>'
+-- WITH FILE = <POSITION_DIFFERENTIAL>, NORECOVERY, STATS = 10;
+-- GO
 
-USE AquaCallao_Recuperada;
-GO
-
--- Estado recuperado del respaldo completo: 1 entrega de 300 L y saldo 700 L.
-SELECT
-    DB_NAME() AS BaseDatos,
-    c.CisternaID,
-    c.Placa,
-    c.SaldoLitros AS SaldoRegistrado,
-    COUNT(e.EntregaID) AS CantidadEntregas,
-    COALESCE(SUM(e.Litros), 0) AS LitrosEntregados,
-    (SELECT COALESCE(SUM(ca.Litros), 0)
-     FROM dbo.CargaAgua AS ca
-     WHERE ca.CisternaID = c.CisternaID) AS LitrosCargados
-FROM dbo.Cisterna AS c
-LEFT JOIN dbo.Entrega AS e
-    ON e.CisternaID = c.CisternaID
-WHERE c.Placa = 'ABC-123'
-GROUP BY c.CisternaID, c.Placa, c.SaldoLitros;
-
-SELECT
-    DB_NAME() AS BaseDatos,
-    EntregaID,
-    ClienteID,
-    CisternaID,
-    ProductoID,
-    Litros,
-    FechaEntrega
-FROM dbo.Entrega
-WHERE CisternaID = (SELECT CisternaID FROM dbo.Cisterna WHERE Placa = 'ABC-123')
-ORDER BY EntregaID;
-GO
-
--- Consultar los usuarios y roles que venian dentro del respaldo.
-SELECT
-    r.name AS Rol,
-    u.name AS Usuario
-FROM sys.database_role_members AS rm
-INNER JOIN sys.database_principals AS r
-    ON r.principal_id = rm.role_principal_id
-INNER JOIN sys.database_principals AS u
-    ON u.principal_id = rm.member_principal_id
-WHERE r.name IN
-    (N'rol_operador_agua', N'rol_gestor_catalogo', N'rol_auditor_reportes')
-ORDER BY r.name, u.name;
-
-SELECT
-    u.name AS UsuarioBase,
-    s.name AS LoginAsociado,
-    CASE WHEN s.sid IS NULL THEN N'Sin login asociado en esta instancia'
-         ELSE N'Login asociado' END AS EstadoLogin
-FROM sys.database_principals AS u
-LEFT JOIN master.sys.server_principals AS s
-    ON s.sid = u.sid
-WHERE u.name IN (N'usr_operador', N'usr_gestor', N'usr_auditor');
-GO
+-- PASO 3: aplicar el LOG que continua la cadena y finalizar con RECOVERY.
+-- RESTORE LOG [AquaCallao_Recuperada]
+-- FROM DISK = N'<RUTA_LOG>'
+-- WITH FILE = <POSITION_LOG>, RECOVERY, STATS = 10;
+-- GO
 
 /*
-   Prueba controlada de permisos:
-   - Se crea un usuario SIN LOGIN para no guardar credenciales.
-   - Puede leer dbo.Entrega.
-   - No puede modificar dbo.Cisterna.
+   Despues de completar la restauracion:
+   - Verificar AquaCallao_Recuperada en estado ONLINE.
+   - Ejecutar 08_Validacion.sql con @Etapa = 3.
+   - Esperado: 1 carga / 1000 L; 3 entregas / 375 L; saldo 625 L;
+     saldo calculado 625 L; diferencia 0.
+   - Auditoria: 3 eventos INSERT y ningun UPDATE 300 -> 350.
 */
-IF NOT EXISTS
-(
-    SELECT 1
-    FROM sys.database_principals
-    WHERE name = N'usr_prueba_lectura'
-)
-    CREATE USER usr_prueba_lectura WITHOUT LOGIN;
-GO
-
-GRANT SELECT ON OBJECT::dbo.Entrega TO usr_prueba_lectura;
-DENY UPDATE ON OBJECT::dbo.Cisterna TO usr_prueba_lectura;
-GO
-
-EXECUTE AS USER = N'usr_prueba_lectura';
-
-SELECT
-    USER_NAME() AS UsuarioEvaluado,
-    DB_NAME() AS BaseDatos,
-    HAS_PERMS_BY_NAME(N'dbo.Entrega', N'OBJECT', N'SELECT') AS PuedeLeerEntrega,
-    HAS_PERMS_BY_NAME(N'dbo.Cisterna', N'OBJECT', N'UPDATE') AS PuedeActualizarCisterna;
-
--- Lectura permitida.
-SELECT TOP (5)
-    EntregaID, CisternaID, Litros, FechaEntrega
-FROM dbo.Entrega
-ORDER BY EntregaID;
-
-REVERT;
-GO
