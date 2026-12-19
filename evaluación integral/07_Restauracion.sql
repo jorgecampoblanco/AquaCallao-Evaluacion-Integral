@@ -4,99 +4,130 @@
    Responsable: Farid Alessandro Mori Barrientos
 
    Restauracion encadenada FULL + DIFFERENTIAL + LOG.
-   Las posiciones FILE, nombres logicos y rutas deben obtenerse de
-   06_InspeccionBackup.sql y 04C_HistorialBackup.sql. No asumirlos.
+   Antes de ejecutar:
+   - Completar rutas, FILE reales y LogicalName obtenidos de 06.
+   - Confirmar DifferentialBaseLSN / GUID y continuidad de LSN.
+   - Confirmar que las carpetas de destino existen y son accesibles por SQL Server.
+   - Ejecutar el archivo completo una sola vez sobre una instancia preparada.
+   Este script NO inventa posiciones ni nombres logicos.
 */
 
 USE master;
 GO
 SET NOCOUNT ON;
 
+DECLARE @BaseDestino sysname = N'AquaCallao_Recuperada';
+
 DECLARE @RutaCompleto nvarchar(4000) = N'C:\Backups\AquaCallao_Full.bak';
 DECLARE @RutaDiferencial nvarchar(4000) = N'C:\Backups\AquaCallao_Diff.bak';
 DECLARE @RutaLog nvarchar(4000) = N'C:\Backups\AquaCallao_Log.trn';
 
--- Completar con Position de HEADERONLY.
+-- Sustituir NULL por Position real de HEADERONLY para cada medio.
 DECLARE @FileCompleto int = NULL;
 DECLARE @FileDiferencial int = NULL;
 DECLARE @FileLog int = NULL;
 
--- Completar con LogicalName de FILELISTONLY y rutas de destino validas.
+-- Sustituir por LogicalName real de FILELISTONLY del respaldo FULL.
 DECLARE @LogicalDatos sysname = NULL;
 DECLARE @LogicalLog sysname = NULL;
+
+-- Rutas fisicas NUEVAS para los archivos de la base recuperada.
 DECLARE @DestinoDatos nvarchar(4000) = N'C:\SQLData\AquaCallao_Recuperada.mdf';
 DECLARE @DestinoLog nvarchar(4000) = N'C:\SQLData\AquaCallao_Recuperada_log.ldf';
 
-IF DB_ID(N'AquaCallao') IS NULL
-    THROW 51001, N'No existe la base de origen AquaCallao.', 1;
+DECLARE @SQL nvarchar(max);
 
-IF DB_ID(N'AquaCallao_Recuperada') IS NOT NULL
-    THROW 51002, N'El destino AquaCallao_Recuperada ya existe. Revisarlo antes de continuar.', 1;
+IF DB_ID(@BaseDestino) IS NOT NULL
+    THROW 51001, N'La base destino ya existe. No se sobrescribira; revise y prepare el destino antes de continuar.', 1;
 
 IF @FileCompleto IS NULL OR @FileDiferencial IS NULL OR @FileLog IS NULL
    OR @LogicalDatos IS NULL OR @LogicalLog IS NULL
-    THROW 51003, N'Completar FILE y LogicalName con los resultados reales de HEADERONLY y FILELISTONLY.', 1;
+    THROW 51002, N'Complete FILE y LogicalName con los resultados reales de HEADERONLY y FILELISTONLY.', 1;
 
 IF @FileCompleto < 1 OR @FileDiferencial < 1 OR @FileLog < 1
-    THROW 51004, N'Las posiciones FILE deben ser enteros positivos.', 1;
+    THROW 51003, N'Las posiciones FILE deben ser enteros positivos.', 1;
 
-IF @RutaCompleto = N'' OR @RutaDiferencial = N'' OR @RutaLog = N''
-    THROW 51005, N'Completar las rutas fisicas de los respaldos.', 1;
+IF NULLIF(@RutaCompleto, N'') IS NULL
+   OR NULLIF(@RutaDiferencial, N'') IS NULL
+   OR NULLIF(@RutaLog, N'') IS NULL
+   OR NULLIF(@DestinoDatos, N'') IS NULL
+   OR NULLIF(@DestinoLog, N'') IS NULL
+    THROW 51004, N'Las rutas de respaldo y destino son obligatorias.', 1;
 
--- Inspeccionar los medios y revisar los resultados antes de restaurar.
-RESTORE HEADERONLY FROM DISK = @RutaCompleto;
-RESTORE FILELISTONLY FROM DISK = @RutaCompleto WITH FILE = 1;
-RESTORE VERIFYONLY FROM DISK = @RutaCompleto WITH FILE = 1, CHECKSUM;
-
-RESTORE HEADERONLY FROM DISK = @RutaDiferencial;
-RESTORE VERIFYONLY FROM DISK = @RutaDiferencial WITH FILE = 1, CHECKSUM;
-
-RESTORE HEADERONLY FROM DISK = @RutaLog;
-RESTORE VERIFYONLY FROM DISK = @RutaLog WITH FILE = 1, CHECKSUM;
-GO
+IF @LogicalDatos = @LogicalLog
+    THROW 51005, N'Los nombres logicos de datos y log deben ser distintos.', 1;
 
 /*
-   VALIDACIONES MANUALES OBLIGATORIAS:
-   1. Los tres medios pertenecen a AquaCallao.
-   2. El FULL elegido es la base del diferencial, no COPY_ONLY.
+   VERIFICACION DE LECTURA CON LOS FILE REALES.
+   La inspeccion de metadatos y la correspondencia de LSN/backup base
+   siguen siendo una comprobacion manual obligatoria antes de continuar.
+*/
+SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
+           REPLACE(@RutaCompleto, N'''', N'''''') +
+           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileCompleto) + N', CHECKSUM;';
+EXEC sys.sp_executesql @SQL;
+
+SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
+           REPLACE(@RutaDiferencial, N'''', N'''''') +
+           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileDiferencial) + N', CHECKSUM;';
+EXEC sys.sp_executesql @SQL;
+
+SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
+           REPLACE(@RutaLog, N'''', N'''''') +
+           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileLog) + N', CHECKSUM;';
+EXEC sys.sp_executesql @SQL;
+
+/*
+   VALIDACIONES MANUALES OBLIGATORIAS ANTES DE RESTAURAR:
+   1. Los tres medios corresponden a AquaCallao.
+   2. El FULL seleccionado es completo y no COPY_ONLY.
    3. DifferentialBaseLSN y DifferentialBaseGUID del DIFF corresponden
-      al FULL seleccionado.
-   4. FirstLSN/LastLSN de LOG mantienen continuidad despues del DIFF.
-   5. FILE es la Position real de HEADERONLY para cada medio.
-   6. LogicalName sale de FILELISTONLY y las carpetas de destino existen.
-   7. VERIFYONLY comprueba lectura, no garantiza por si solo una cadena valida.
-
-   Una vez confirmada la informacion anterior, ejecutar las tres sentencias
-   de restauracion siguientes sustituyendo los marcadores por los valores
-   inspeccionados. No ejecutar las plantillas sin completar.
+      al FULL elegido.
+   4. El LOG seleccionado continua la cadena despues del diferencial.
+   5. Las posiciones FILE son las Position reales de HEADERONLY.
+   6. LogicalName procede de FILELISTONLY y las rutas MOVE son validas.
+   Si cualquiera de estas comprobaciones no se cumple, DETENERSE.
 */
 
--- PASO 1: restaurar FULL y mantener la base en NORECOVERY.
--- RESTORE DATABASE [AquaCallao_Recuperada]
--- FROM DISK = N'<RUTA_FULL>'
--- WITH FILE = <POSITION_FULL>,
---      MOVE N'<LOGICAL_DATA>' TO N'<DESTINO_MDF>',
---      MOVE N'<LOGICAL_LOG>' TO N'<DESTINO_LDF>',
---      NORECOVERY, STATS = 10;
--- GO
+-- PASO 1: FULL con NORECOVERY para permitir aplicar el diferencial.
+SET @SQL = N'RESTORE DATABASE ' + QUOTENAME(@BaseDestino) +
+    N' FROM DISK = N''' + REPLACE(@RutaCompleto, N'''', N'''''') +
+    N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileCompleto) +
+    N', MOVE N''' + REPLACE(@LogicalDatos, N'''', N'''''') +
+    N''' TO N''' + REPLACE(@DestinoDatos, N'''', N'''''') +
+    N''', MOVE N''' + REPLACE(@LogicalLog, N'''', N'''''') +
+    N''' TO N''' + REPLACE(@DestinoLog, N'''', N'''''') +
+    N''', NORECOVERY, STATS = 10;';
+EXEC sys.sp_executesql @SQL;
 
--- PASO 2: aplicar el diferencial correspondiente y mantener NORECOVERY.
--- RESTORE DATABASE [AquaCallao_Recuperada]
--- FROM DISK = N'<RUTA_DIFFERENTIAL>'
--- WITH FILE = <POSITION_DIFFERENTIAL>, NORECOVERY, STATS = 10;
--- GO
+-- PASO 2: diferencial correspondiente, manteniendo NORECOVERY.
+SET @SQL = N'RESTORE DATABASE ' + QUOTENAME(@BaseDestino) +
+    N' FROM DISK = N''' + REPLACE(@RutaDiferencial, N'''', N'''''') +
+    N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileDiferencial) +
+    N', NORECOVERY, STATS = 10;';
+EXEC sys.sp_executesql @SQL;
 
--- PASO 3: aplicar el LOG que continua la cadena y finalizar con RECOVERY.
--- RESTORE LOG [AquaCallao_Recuperada]
--- FROM DISK = N'<RUTA_LOG>'
--- WITH FILE = <POSITION_LOG>, RECOVERY, STATS = 10;
--- GO
+-- PASO 3: LOG que continua la cadena; RECOVERY deja la base ONLINE.
+SET @SQL = N'RESTORE LOG ' + QUOTENAME(@BaseDestino) +
+    N' FROM DISK = N''' + REPLACE(@RutaLog, N'''', N'''''') +
+    N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileLog) +
+    N', RECOVERY, STATS = 10;';
+EXEC sys.sp_executesql @SQL;
+
+-- Comprobar que el destino quedo ONLINE.
+SELECT name AS BaseDatos, state_desc AS Estado
+FROM sys.databases
+WHERE name = @BaseDestino;
 
 /*
-   Despues de completar la restauracion:
-   - Verificar AquaCallao_Recuperada en estado ONLINE.
-   - Ejecutar 08_Validacion.sql con @Etapa = 3.
-   - Esperado: 1 carga / 1000 L; 3 entregas / 375 L; saldo 625 L;
+   Resultado esperado despues de la cadena:
+   - AquaCallao_Recuperada en estado ONLINE.
+   - Ejecutar 08_Validacion.sql sobre el destino con @Etapa = 3.
+   - 1 carga / 1000 L; 3 entregas / 375 L; saldo 625 L;
      saldo calculado 625 L; diferencia 0.
-   - Auditoria: 3 eventos INSERT y ningun UPDATE 300 -> 350.
+   - Auditoria: 3 INSERT y ningun UPDATE 300 -> 350.
+
+   IMPORTANTE: VERIFYONLY no valida por si solo la relacion FULL/DIFF/LOG.
+   No ejecutar la restauracion hasta confirmar manualmente la metadata y LSN.
 */
+GO
