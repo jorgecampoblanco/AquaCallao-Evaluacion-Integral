@@ -188,7 +188,7 @@ La comparación de seguridad (P18) devolvió las seis membresías esperadas y lo
 
 Se utilizaron usuarios de base de datos `WITHOUT LOGIN` para una prueba académica de autorización con `EXECUTE AS USER`. No se crearon logins de servidor ni se probó autenticación externa.
 
-La nueva configuración de seguridad y el reporte fueron añadidos con DDL **después** de RESTORE: no se afirma que estos objetos hayan sido recuperados de los respaldos 1003–1005. P14 y P16 se conservan como diagnóstico histórico. P19 muestra la revalidación de la cadena, los datos y las primeras cinco filas del inventario; P20 complementa las filas 6–13 y muestra los roles de ambas bases. En conjunto, P19 y P20 acreditan los 13 objetos esperados presentes y el trigger habilitado en ambas bases. P17 acredita el funcionamiento del procedimiento añadido.
+La nueva configuración de seguridad y el reporte fueron añadidos con DDL **después** de RESTORE: no se afirma que estos objetos hayan sido recuperados de los respaldos 1003–1005. P14 y P16 se conservan como diagnóstico histórico. P19 muestra la revalidación de la cadena y los datos; P20 muestra el inventario completo de los 13 objetos esperados presentes y el trigger habilitado en ambas bases, junto con el resultado OK de la cadena FULL + DIFERENCIAL + LOG. P17 acredita el funcionamiento del procedimiento añadido y P18 documenta los roles y permisos.
 
 ## 5. Cómo revisar el caso ejecutado
 
@@ -255,7 +255,7 @@ Las capturas originales P00 a P11 se conservan como historial de pruebas, inclui
 | [P17 — Integración de reportes](evidencias/jorge/P17_IntegracionReporte.webp) | Procedimiento presente, reporte 425 L / 375 L; validación OK. |
 | [P18 — Seguridad implementada](evidencias/jorge/P18_SeguridadImplementada.webp) | Seis membresías y permisos efectivos evaluados en ambas bases. |
 | [P19 — Validación posterior](evidencias/jorge/P19_ValidacionPosterior.webp) | Datos, auditoría y cadena de restauración OK después de integrar los módulos; primeras cinco filas del inventario. |
-| [P20 — Validación final de objetos](evidencias/jorge/P20_ValidacionFinalObjetos.png) | Filas 6–13 del inventario, trigger habilitado y seis membresías de roles; complementa P19. |
+| [P20 — Validación final de objetos](evidencias/jorge/P20_ValidacionFinalObjetos.webp) | Inventario completo: 13/13 objetos presentes, trigger habilitado en ambas bases y cadena FULL + DIFERENCIAL + LOG OK. |
 
 ## 8. Video de sustentación
 

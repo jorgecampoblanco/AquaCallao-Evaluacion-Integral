@@ -63,7 +63,7 @@ Se incorporó el procedimiento de reportes y se configuraron los permisos de bas
 | AquaCallao | Ventanilla | 3 | 425 | PRESENTE | OK |
 | AquaCallao_Recuperada | Ventanilla | 3 | 375 | PRESENTE | OK |
 
-El resultado P17 comprueba que el procedimiento faltante ya está instalado y funciona en ambas bases. P14 conserva el inventario histórico de 12/13 objetos. P19 muestra las primeras cinco filas del inventario y P20 complementa las filas 6–13. Las dos capturas en conjunto muestran los 13 objetos esperados presentes en ambas bases y el trigger habilitado. P20 muestra también las seis membresías de roles.
+El resultado P17 comprueba que el procedimiento faltante ya está instalado y funciona en ambas bases. P14 conserva el inventario histórico de 12/13 objetos. P20 muestra las 13 filas del inventario completo en ambas bases y el trigger habilitado, además del resultado OK de la cadena FULL + DIFERENCIAL + LOG. P19 conserva la evidencia de datos y auditoría; P18 documenta las seis membresías de roles y los permisos efectivos.
 
 ### Seguridad (scripts 11 y 09)
 
@@ -103,7 +103,7 @@ Los scripts 10 y 11 se publican con autorización desactivada (0); se habilitó 
 | [P17](../evidencias/jorge/P17_IntegracionReporte.webp) | Reporte por sector en ambas bases | OK |
 | [P18](../evidencias/jorge/P18_SeguridadImplementada.webp) | Roles, usuarios y permisos efectivos | Comprobado |
 | [P19](../evidencias/jorge/P19_ValidacionPosterior.webp) | Revalidación de datos, auditoría, restauración y primeras cinco filas del inventario | OK |
-| [P20](../evidencias/jorge/P20_ValidacionFinalObjetos.png) | Inventario, filas 6–13, trigger habilitado y seis membresías | Complementa P19: 13/13 objetos presentes |
+| [P20](../evidencias/jorge/P20_ValidacionFinalObjetos.webp) | Inventario completo, trigger habilitado y validación de la cadena | 13/13 objetos presentes en ambas bases; FULL + DIFERENCIAL + LOG OK |
 
 ## Conclusión
 
