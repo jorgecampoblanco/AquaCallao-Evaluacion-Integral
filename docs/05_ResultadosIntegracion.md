@@ -19,7 +19,7 @@ La prueba utiliza la cisterna 1 (ABC-123) de AquaCallao, con capacidad de 2000 L
 
 ## Ejecución de la validación
 
-El script `08_Validacion.sql` utiliza `@Etapa` para seleccionar el estado de la tabla anterior. Se ejecuta con `USE AquaCallao` sobre el origen y con `USE AquaCallao_EF_Restaurada` una vez restaurada la copia completa. Si la restauración incluye el diferencial o el log, se selecciona su etapa correspondiente.
+El script `08_Validacion.sql` utiliza `@Etapa` para seleccionar el estado de la tabla anterior. Se ejecuta con `USE AquaCallao` sobre el origen y con `USE AquaCallao_Recuperada` una vez restaurada la copia completa. Si la restauración incluye el diferencial o el log, se selecciona su etapa correspondiente.
 
 La consulta de resumen compara los conteos, totales, cantidades de cada entrega y saldos. La diferencia se calcula restando el saldo de los movimientos al saldo almacenado en Cisterna. En la etapa 4, un resultado OK indica que se detectó el desfase de 50 L previsto en el incidente. El resultado también se contrasta en las consultas de detalle.
 
@@ -34,7 +34,7 @@ La auditoría debe mostrar los INSERT de las entregas confirmadas y, solo en el 
 | P12a_Objetos.png | Objetos y auditoría del destino | Pendiente |
 | P12b_Permisos.png | Usuarios y roles del destino, cuando corresponda | Pendiente |
 
-En el ensayo local del 17/12/2026, las etapas 0 a 4 y la recuperación del completo mostraron ValidacionDatos y ValidacionAuditoria en OK. El historial registra el completo de las 06:06:25, el diferencial de las 06:11:21 y el log de las 06:15:39. El incidente modificó EntregaID 1 de 300 a 350 L a las 06:25:30 y registró un desfase de 50 L. La base AquaCallao_EF_Restaurada quedó ONLINE y validó el estado del completo (300 L entregados, 700 L de saldo y un INSERT sin UPDATE). Las capturas de este ensayo están en [evidencias/jorge](../evidencias/jorge/). Falta la captura específica de todos los objetos recuperados y contrastar los resultados con la ejecución conjunta.
+En el ensayo local del 17/12/2026, las etapas 0 a 4 y la recuperación del completo mostraron ValidacionDatos y ValidacionAuditoria en OK. El historial registra el completo de las 06:06:25, el diferencial de las 06:11:21 y el log de las 06:15:39. El incidente modificó EntregaID 1 de 300 a 350 L a las 06:25:30 y registró un desfase de 50 L. La base AquaCallao_Recuperada quedó ONLINE y validó el estado del completo (300 L entregados, 700 L de saldo y un INSERT sin UPDATE). Las capturas de este ensayo están en [evidencias/jorge](../evidencias/jorge/). Falta la captura específica de todos los objetos recuperados y contrastar los resultados con la ejecución conjunta.
 
 ## Interpretación
 
