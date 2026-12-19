@@ -2,59 +2,68 @@
 
 **Responsable:** Jorge Raúl Campoblanco Noriega
 
-La prueba utiliza la cisterna 1 (ABC-123) de AquaCallao, con capacidad de 2000 L y saldo inicial de 0 L. Este documento diferencia los resultados locales registrados de la ejecución conjunta de la cadena de recuperación.
+## Escenario
 
-## Estados previstos
+Cisterna ABC-123, capacidad 2000 L y saldo inicial 0 L. Carga de 1000 L; entregas legítimas de 300, 50 y 25 L. La contingencia modifica 300 a 350 L sin actualizar el saldo registrado.
 
-| Etapa | Momento | Cargas | Litros cargados | Entregas | Litros entregados | Saldo registrado | Saldo calculado | Diferencia |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| 0 | Base inicial | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 1 | Primera entrega y FULL | 1 | 1000 | 1 | 300 | 700 | 700 | 0 |
-| 2 | Segunda entrega y DIFFERENTIAL | 1 | 1000 | 2 | 350 | 650 | 650 | 0 |
-| 3 | Tercera entrega y LOG | 1 | 1000 | 3 | 375 | 625 | 625 | 0 |
-| 4 | Incidente en el origen | 1 | 1000 | 3 | 425 | 625 | 575 | 50 |
-| Destino FULL | Recuperación del completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 |
-| Destino DIFF | Recuperación diferencial | 1 | 1000 | 2 | 350 | 650 | 650 | 0 |
-| Destino LOG | Recuperación hasta el LOG previo al incidente | 1 | 1000 | 3 | 375 | 625 | 625 | 0 |
+## Ensayo histórico y restauración final
 
-Los valores anteriores son los resultados esperados del escenario, no una nueva ejecución conjunta.
+Las capturas P00 a P11 corresponden a los hitos de la prueba inicial del 17/12/2026, incluida una restauración FULL independiente. El 19/12/2026 se realizó con éxito la cadena sobre AquaCallao_Recuperada: FULL 1003 (D, Recovery=0), diferencial 1004 (I, Recovery=0), LOG 1005 (L, Recovery=1). Los tres medios tienen posición 1 en la instancia de prueba.
 
-## Resultados locales registrados
+La captura compartida durante la prueba muestra las restauraciones a las 02:11:59.743, 02:11:59.970 y 02:12:00.157; ambas bases quedaron ONLINE y FULL. La evidencia [P13](../evidencias/jorge/P13_RestauracionEncadenada.webp) documenta la cadena completa. Los IDs son específicos de la instancia; no equivalen a identificadores universales de copias.
 
-En el ensayo local documentado el 17/12/2026, las etapas 0 a 4 y la restauración FULL mostraron `ValidacionDatos` y `ValidacionAuditoria` en OK. El historial registró respaldos FULL, DIFFERENTIAL y LOG. El incidente modificó la entrega original de 300 a 350 L y produjo una diferencia de 50 L.
+## Comparación comprobada
 
-Las capturas existentes se conservan en [evidencias/jorge](../evidencias/jorge/):
+| Indicador | AquaCallao (etapa 4) | AquaCallao_Recuperada (etapa 3) |
+|---|---:|---:|
+| Cargas | 1 | 1 |
+| Litros cargados | 1000 | 1000 |
+| Entregas | 3 | 3 |
+| Litros entregados | 425 | 375 |
+| Saldo registrado | 625 | 625 |
+| Saldo calculado | 575 | 625 |
+| Diferencia | 50 | 0 |
+| INSERT de auditoría | 3 | 3 |
+| UPDATE de auditoría | 1 | 0 |
+| DELETE de auditoría | 0 | 0 |
+| Incidente 300 a 350 L | 1 | 0 |
+| ValidaciónDatos | OK | OK |
+| ValidaciónAuditoria | OK | OK |
 
-- [P11a_Origen.webp](../evidencias/jorge/P11a_Origen.webp): origen afectado.
-- [P11b_Recuperada.webp](../evidencias/jorge/P11b_Recuperada.webp): recuperación FULL del ensayo local.
+OK en el origen indica que el incidente coincide con lo esperado para la etapa 4. En la recuperada indica que los movimientos legítimos y el saldo coinciden con la etapa 3.
 
-Estas capturas no prueban una restauración encadenada FULL + DIFFERENTIAL + LOG.
+El archivo 08_Validacion.sql compara ambas bases en una ejecución: @EtapaOrigen = 4 y @EtapaRecuperada = 3. No modifica los datos de las bases de evidencia.
 
-## Integración pendiente de ejecución conjunta
+## Inventario y seguridad
 
-Antes de ejecutar `07_Restauracion.sql` deben confirmarse:
+Se observaron 12 de 13 objetos esperados en ambas bases: 6 tablas, 3 procedimientos, 2 funciones y el trigger de auditoría habilitado. El procedimiento dbo.usp_ReporteEntregasPorSector no apareció en ninguna de las dos bajo la conexión utilizada. Su definición está en pa3_base/06_reporte_sector.sql. Esto indica una integración pendiente; no prueba una pérdida de objetos durante RESTORE. Conservar el resultado original y no instalar objetos en las bases históricas únicamente para cambiar la evidencia.
 
-1. Las rutas físicas de los medios.
-2. La posición real de cada conjunto mediante `RESTORE HEADERONLY`.
-3. Los nombres lógicos mediante `RESTORE FILELISTONLY`.
-4. La correspondencia `DifferentialBaseLSN` y `DifferentialBaseGUID` entre FULL y DIFFERENTIAL.
-5. La continuidad de los LSN de los respaldos LOG.
+Se ejecutó `09_ValidacionSeguridad.sql` sobre las dos bases, sin DML sobre las tablas de negocio. La consulta de membresías no devolvió filas para los roles esperados. Los seis resultados de diagnóstico (tres usuarios por base) indicaron USUARIO NO ENCONTRADO y los campos de permisos quedaron en NULL.
 
-`RESTORE VERIFYONLY` comprueba legibilidad, pero no demuestra por sí solo la continuidad de la cadena.
+| Usuario esperado | AquaCallao | AquaCallao_Recuperada |
+|---|---|---|
+| usr_operador | No encontrado | No encontrado |
+| usr_gestor | No encontrado | No encontrado |
+| usr_auditor | No encontrado | No encontrado |
 
-Para validar el destino recuperado hasta LOG, seleccionar `@Etapa = 3` en `08_Validacion.sql`, ejecutado sobre `AquaCallao_Recuperada`. Se espera una carga de 1000 L, tres entregas por 375 L, saldo registrado y calculado de 625 L y diferencia 0. La auditoría debe contener tres INSERT y no el UPDATE de contingencia 300 a 350 L.
+Los valores NULL indican que el permiso no se pudo evaluar bajo ese usuario, no que esté denegado o concedido. P16 documenta el estado observado. La configuración de seguridad sigue pendiente de integración; no constituye un fallo de restauración ni evidencia de mínimo privilegio implementado.
 
-## Evidencias pendientes
+## Integridad
+
+El 19/12/2026 se ejecutó DBCC CHECKDB sobre AquaCallao_Recuperada. La ejecución finalizó a las 02:56:40 y el resumen indica **0 errores de asignación y 0 errores de consistencia**. La evidencia definitiva P15 sustituye la captura intermedia. Este resultado confirma la integridad comprobada por DBCC en ese momento.
+
+## Evidencias
 
 | Evidencia | Contenido | Estado |
 |---|---|---|
-| P12a_Objetos.png | Objetos y auditoría del destino después de restaurar la cadena | Pendiente |
-| P12b_Permisos.png | Usuarios y roles del destino, cuando corresponda | Pendiente |
-| Captura de validación LOG | Resultado de etapa 3 sobre destino recuperado con LOG | Pendiente |
-| Video de sustentación | Enlace público de YouTube | Pendiente |
+| [P11a](../evidencias/jorge/P11a_Origen.webp) y [P11b](../evidencias/jorge/P11b_Recuperada.webp) | Prueba original de origen y recuperación FULL | Históricas |
+| [P12](../evidencias/jorge/P12_ValidacionComparativa.png) | Comparación final de datos y auditoría | Disponible |
+| [P13](../evidencias/jorge/P13_RestauracionEncadenada.webp) | Historial D 1003, I 1004, L 1005 y Recovery 0/0/1 | Comprobado |
+| [P14](../evidencias/jorge/P14_IntegracionObjetos.png) | Inventario final | Disponible |
+| [P15](../evidencias/jorge/P15_IntegridadRecuperada.png) | DBCC CHECKDB | Comprobado: 0 errores de asignación y consistencia |
+| [P16](../evidencias/jorge/P16_DiagnosticoSeguridad.webp) | Diagnóstico: usuarios esperados no encontrados | Comprobado; configuración pendiente |
+| Video público de YouTube | Sustentación de los cinco integrantes | Pendiente |
 
-No se han generado capturas ni resultados para completar estos pendientes.
+## Conclusión
 
-## Interpretación
-
-La restauración FULL recupera el estado de la primera entrega. Para alcanzar el estado inmediatamente anterior al incidente se requiere aplicar el diferencial correspondiente y el respaldo de log correcto, manteniendo la base en `NORECOVERY` hasta el último paso. La integración documental queda preparada, pero la restauración encadenada y su validación conjunta deben registrarse cuando se ejecuten en SQL Server.
+La recuperación conserva la carga y las tres entregas legítimas, elimina del estado recuperado la modificación posterior al LOG y restablece la igualdad entre saldo registrado y calculado. La base original se conserva como evidencia de la contingencia. DBCC CHECKDB registró cero errores de asignación y de consistencia. La instalación pendiente del procedimiento de reportes y la configuración de seguridad se distinguen de la restauración histórica exitosa.

@@ -60,15 +60,17 @@ erDiagram
  
 Límite: estas garantías valen **solo si el cambio pasa por el procedimiento**. Un `UPDATE` o `DELETE` directo sobre `Entrega` no ejecuta ninguna de esas reglas, y eso es justamente el incidente simulado (300 → 350 L).
  
-**Controles de acceso** (roles desarrollados por Farid en PA4: `rol_operador_agua`, `rol_gestor_catalogo` y `rol_auditor_reportes`):
- 
+**Controles de acceso previstos** (roles trabajados en PA4: `rol_operador_agua`, `rol_gestor_catalogo` y `rol_auditor_reportes`):
+
+Los permisos de la tabla son objetivos de mínimo privilegio, no resultados acreditados. Las pruebas históricas de PA4 admitían inserciones directas en CargaAgua; no deben ejecutarse sobre el origen o la copia de evidencia. El 19/12/2026 se ejecutó 09_ValidacionSeguridad.sql: no se encontraron membresías de los tres roles previstos ni los usuarios esperados en ambas bases. La evidencia P16 documenta el diagnóstico; la configuración real de seguridad está pendiente de integración.
+
 | Control | Aplicación a AquaCallao |
 |---|---|
-| Mínimo privilegio | `rol_auditor_reportes`: solo lectura de reportes y consultas. `rol_operador_agua`: registro de cargas y entregas mediante `usp_RegistrarCarga` y `Sp_RegistrarEntrega`, sin `UPDATE`/`DELETE` directo sobre `Entrega` ni `Cisterna`. `rol_gestor_catalogo`: mantenimiento de `Cliente`, `Producto` y `Cisterna`, sin acceso a modificar movimientos. |
-| Efecto sobre el incidente | Si ningún rol operativo ni de catálogo tuviera `UPDATE` directo, el cambio de 300 a 350 L solo podría hacerlo un perfil administrador. El incidente simula justo ese error de un usuario con permisos excesivos. |
+| Mínimo privilegio | `rol_auditor_reportes`: solo lectura de reportes y consultas. `rol_operador_agua`: registro de cargas y entregas mediante `usp_RegistrarCarga` y `Sp_RegistrarEntrega`, sin INSERT, UPDATE o DELETE directo sobre CargaAgua, Entrega o Cisterna. `rol_gestor_catalogo`: mantenimiento autorizado de Cliente, Producto y estado de Cisterna, sin modificar movimientos ni el saldo directamente. |
+| Efecto sobre el incidente | Si ningún rol operativo ni de catálogo tuviera `UPDATE` directo, el cambio de 300 a 350 L requeriría un perfil con permisos suficientes. El incidente simula justo ese error de un usuario con permisos excesivos. |
 | Login, usuario y rol | El *login* vive en la instancia; el *usuario* en la base; el *rol* agrupa permisos. |
-| Después de una restauración | La copia de la base conserva usuarios y roles, pero **no los logins** (son de la instancia): en otra instancia hay que revisar el vínculo login–usuario (lo comprueba Farid). |
-| Auditoría | `AuditoriaEntrega` registra el usuario (`SUSER_SNAME()`), lo que permite atribuir el cambio; protegerla con permisos de solo lectura para los roles operativos y de catálogo. |
+| Después de una restauración | La copia de la base conserva usuarios y roles, pero **no los logins** (son de la instancia): en otra instancia hay que revisar el vínculo login–usuario (pendiente de acreditar). |
+| Auditoría | `AuditoriaEntrega` registra el usuario (`SUSER_SNAME()`), lo que permite atribuir el cambio; restringir las escrituras directas y conceder lectura únicamente al perfil autorizado. |
  
 
 ## 4. Qué cubre y qué no cada mecanismo

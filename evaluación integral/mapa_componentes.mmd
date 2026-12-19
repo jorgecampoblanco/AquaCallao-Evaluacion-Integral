@@ -1,48 +1,80 @@
 flowchart LR
-    subgraph CAT["Catalogo"]
-        Cliente["dbo.Cliente"]
-        Producto["dbo.Producto"]
-        Cisterna["dbo.Cisterna<br/>SaldoLitros"]
+    subgraph SEG["Seguridad PA4: usuarios esperados no encontrados; configuración pendiente"]
+        OP["Operador"]
+        GES["Gestor de catálogo"]
+        AUD["Auditor de reportes"]
     end
 
-    subgraph MOV["Movimientos"]
-        Carga["dbo.CargaAgua<br/>Entradas"]
-        Entrega["dbo.Entrega<br/>Salidas"]
-        Auditoria[("dbo.AuditoriaEntrega")]
+    subgraph ORIG["AquaCallao · origen"]
+        subgraph PROC["Procedimientos PA3"]
+            RC["usp_RegistrarCliente"]
+            CA["usp_RegistrarCarga"]
+            EN["Sp_RegistrarEntrega"]
+            RP["usp_ReporteEntregasPorSector<br/>definido en PA3, instalación pendiente"]
+        end
+        subgraph MODELO["Modelo físico"]
+            CL["Cliente"]
+            PR["Producto"]
+            CI["Cisterna / SaldoLitros"]
+            CAR["CargaAgua"]
+            ENT["Entrega"]
+            AU["AuditoriaEntrega"]
+        end
+        TX["Transacciones"]
+        TR["trg_Entrega_Auditoria"]
+        FC["fn_PorcentajeDisponibleCisterna"]
+        FE["fn_EntregasPorSector"]
+        CU["Script de cursor: resumen de cisternas"]
+        INC["Incidente UPDATE 300 a 350 L"]
     end
 
-    subgraph PROC["Procedimientos PA3"]
-        pCarga["usp_RegistrarCarga"]
-        pEntrega["Sp_RegistrarEntrega"]
+    GES -. permiso previsto .-> RC
+    OP -. permiso previsto .-> CA
+    OP -. permiso previsto .-> EN
+    AUD -. lectura prevista .-> FE
+    AUD -. consulta prevista .-> FC
+    AUD -. consulta prevista .-> RP
+    RC --> CL
+    CA --> TX
+    EN --> TX
+    TX -->|INSERT| CAR
+    TX -->|INSERT| ENT
+    TX -->|actualiza saldo| CI
+    CL -->|FK| ENT
+    PR -->|FK| ENT
+    PR -->|FK| CAR
+    CI -->|FK| CAR
+    CI -->|FK| ENT
+    ENT -->|INSERT / UPDATE / DELETE| TR
+    TR --> AU
+    INC --> ENT
+    CI --> FC
+    CI --> CU
+    ENT --> FE
+    CL --> FE
+    ENT -.-> RP
+    CL -.-> RP
+
+    subgraph REC["Recuperación · sesión 14 y 15"]
+        F["FULL 1003"]
+        D["Diferencial 1004"]
+        L["LOG 1005"]
+        R1["RESTORE FULL / NORECOVERY"]
+        R2["RESTORE DIFF / NORECOVERY"]
+        R3["RESTORE LOG / RECOVERY"]
+        DEST["AquaCallao_Recuperada<br/>ONLINE / FULL"]
+        VAL["08_Validacion.sql<br/>Datos, auditoría, historial e inventario"]
+        VSEC["09_ValidacionSeguridad.sql<br/>Diagnóstico de permisos"]
+        INTEG["DBCC CHECKDB<br/>0 errores de asignación y consistencia"]
     end
-
-    Trg{{"trg_Entrega_Auditoria<br/>AFTER INSERT / UPDATE / DELETE"}}
-    Funciones["Funciones PA4<br/>fn_PorcentajeDisponibleCisterna<br/>fn_EntregasPorSector"]
-
-    subgraph BACKUP["Respaldo y recuperacion"]
-        Full["FULL<br/>NORECOVERY"]
-        Diff["DIFFERENTIAL<br/>NORECOVERY"]
-        Log["LOG<br/>RECOVERY"]
-        Destino[("AquaCallao_Recuperada")]
-    end
-
-    Cisterna --> Carga
-    Producto --> Carga
-    Cliente --> Entrega
-    Cisterna --> Entrega
-    Producto --> Entrega
-
-    pCarga -->|"INSERT"| Carga
-    pCarga -.->|"actualiza saldo"| Cisterna
-    pEntrega -->|"INSERT"| Entrega
-    pEntrega -.->|"descuenta saldo"| Cisterna
-
-    Entrega ==>|"dispara"| Trg
-    Trg ==>|"registra inserted / deleted"| Auditoria
-
-    Funciones -.-> Cisterna
-    Funciones -.-> Entrega
-
-    Full --> Diff --> Log --> Destino
-    BACKUP -.-> CAT
-    BACKUP -.-> MOV
+    ORIG --> F
+    ORIG --> D
+    ORIG --> L
+    F --> R1
+    D --> R2
+    L --> R3
+    R1 --> R2 --> R3 --> DEST --> VAL
+    ORIG --> VAL
+    ORIG --> VSEC
+    DEST --> VSEC
+    DEST --> INTEG
