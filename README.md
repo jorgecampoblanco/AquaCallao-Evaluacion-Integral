@@ -190,7 +190,7 @@ La comparación de seguridad (P18) devolvió las seis membresías esperadas y lo
 
 Se utilizaron usuarios de base de datos `WITHOUT LOGIN` para una prueba académica de autorización con `EXECUTE AS USER`. No se crearon logins de servidor ni se probó autenticación externa.
 
-La nueva configuración de seguridad y el reporte fueron añadidos con DDL **después** de RESTORE: no se afirma que estos objetos hayan sido recuperados de los respaldos 1003–1005. P14 y P16 se conservan como diagnóstico histórico. P19 muestra la revalidación de la cadena y los datos, aunque el inventario de objetos visible en esa captura es parcial; P17 acredita el procedimiento añadido.
+La nueva configuración de seguridad y el reporte fueron añadidos con DDL **después** de RESTORE: no se afirma que estos objetos hayan sido recuperados de los respaldos 1003–1005. P14 y P16 se conservan como diagnóstico histórico. P19 muestra la revalidación de la cadena, los datos y las primeras cinco filas del inventario; P20 complementa las filas 6–13 y muestra los roles de ambas bases. En conjunto, P19 y P20 acreditan los 13 objetos esperados presentes y el trigger habilitado en ambas bases. P17 acredita el funcionamiento del procedimiento añadido.
 
 ## 5. Cómo revisar el caso ejecutado
 
@@ -202,14 +202,14 @@ Esta es la ruta de revisión del caso histórico. **No ejecutar de nuevo los scr
 |---|---|---|
 | 1 | `03_BackupCompleto.sql` | Verifica el FULL histórico 1003; autorización de respaldo desactivada. |
 | 2 | `04_BackupDiferencial.sql` | Verifica el diferencial 1004 y su relación con el FULL 1003; no genera nuevas copias. |
-| 3 | `04C_HistorialBackup.sql` | Consulta el historial; la versión ampliada está pendiente de publicación. |
+| 3 | `04C_HistorialBackup.sql` | Consulta ampliada de historial, posiciones, GUID y LSN; no modifica la base. |
 | 4 | `08_Validacion.sql` | Compara las dos bases en una sola ejecución (`@EtapaOrigen = 4`, `@EtapaRecuperada = 3`). |
 | 5 | `09_ValidacionSeguridad.sql` | Consulta membresías y permisos efectivos. P16 muestra el diagnóstico inicial y P18 la configuración posterior. |
 
 ### Archivos de configuración y recuperación: revisión de código
 
-- 02_Configuracion.sql, 04B_BackupLog.sql y 04C_HistorialBackup.sql: Fernando probó las revisiones; al cierre de esta documentación faltaba publicar las versiones corregidas. Las versiones de 02 y 04B presentes en el repositorio pueden cambiar el modelo o generar respaldos. No ejecutarlas sobre la base histórica.
-- [06_InspeccionBackup.sql](evaluaci%C3%B3n%20integral/06_InspeccionBackup.sql) y [07_Restauracion .sql](evaluaci%C3%B3n%20integral/07_Restauracion%20.sql): versiones probadas de Farid, ya publicadas. El nombre actual del 07 contiene un espacio antes de la extensión. Está diseñado para la prueba histórica; revisar el código junto con P08 y P13, sin volver a restaurar.
+- `02_Configuracion.sql`, `04B_BackupLog.sql` y `04C_HistorialBackup.sql`: las versiones corregidas y probadas por Fernando verifican el modelo FULL y el respaldo LOG histórico, y consultan el historial de copias. Para la revisión, comprobar que 02 y 04B tengan `@AutorizarCambio = 0` y `@AutorizarBackup = 0`, respectivamente. Si el archivo disponible no coincide con la versión corregida, no ejecutarlo sobre la base histórica.
+- [06_InspeccionBackup.sql](evaluaci%C3%B3n%20integral/06_InspeccionBackup.sql) y [07_Restauracion.sql](evaluaci%C3%B3n%20integral/07_Restauracion.sql): versiones probadas de Farid, ya publicadas. Está diseñado para la prueba histórica; revisar el código junto con P08 y P13, sin volver a restaurar.
 - 01_DatosPrueba.sql y 05_Contingencia.sql: ya fueron ejecutados para preparar el caso e introducir el incidente. No repetir sobre la cisterna histórica.
 - [10_IntegracionReporte.sql](evaluaci%C3%B3n%20integral/10_IntegracionReporte.sql) y [11_ConfiguracionSeguridad.sql](evaluaci%C3%B3n%20integral/11_ConfiguracionSeguridad.sql): integración posterior probada con autorización explícita en las dos bases. Los archivos publicados conservan los valores de autorización en 0. No deben ejecutarse de nuevo en modo de escritura sobre el caso histórico; para verificar el resultado usar P17, P18 y el script 09.
 
@@ -222,7 +222,7 @@ La evidencia histórica no es un instalador automático. Para una nueva práctic
 1. Instalar el modelo de PA3 con datos iniciales en el entorno de práctica; instalar solo los bloques de definición de los procedimientos. En `pa3_base/sql/03_RegistrarCarga.sql`, no ejecutar el protocolo de demostración a partir de la línea 90 durante la instalación. Instalar también `pa3_base/06_reporte_sector.sql`.
 2. Instalar la tabla y trigger de auditoría PA4 y las funciones, separando sus pruebas de la preparación de los datos. Para reproducir el control de acceso se dispone del script 11, configurado para las dos bases históricas. Para un entorno independiente debe revisarse y adaptarse el destino explícitamente; no habilitar escrituras en las bases de evidencia. No publicar contraseñas ni credenciales. No ejecutar las pruebas antiguas de seguridad sobre las bases de evidencia: contienen INSERT, UPDATE y DELETE.
 3. El script 01 crea una carga de 1000 L y una entrega de 300 L. Confirmar que el escenario esté limpio y que el trigger esté habilitado.
-4. Las versiones corregidas de 03 y 04, así como las revisiones probadas de 02 y 04B pendientes de publicación, contemplan un modo de laboratorio expresamente autorizado sobre `AquaCallao_Laboratorio`. Preparar ese entorno previamente; los scripts no lo crean. No utilizar las versiones anteriores de 02/04B hasta revisar las condiciones y los parámetros. Los archivos 01 y 05 y las definiciones PA3/PA4 contienen referencias a AquaCallao: adaptar una copia separada de las instrucciones al nombre del laboratorio antes de ejecutar, sin modificar los archivos probados.
+4. Las versiones corregidas de 03, 04, 02 y 04B contemplan un modo de laboratorio expresamente autorizado sobre `AquaCallao_Laboratorio`. Preparar ese entorno previamente; los scripts no lo crean. Comprobar los parámetros y las condiciones de autorización antes de habilitar cualquier escritura. Los archivos 01 y 05 y las definiciones PA3/PA4 contienen referencias a AquaCallao: adaptar una copia separada de las instrucciones al nombre del laboratorio antes de ejecutar, sin modificar los archivos probados.
 5. Configurar FULL, generar un FULL inicial y conservar su ID. Registrar una entrega de 50 L mediante el procedimiento y generar el diferencial usando el ID del FULL propio. Registrar otra entrega de 25 L mediante el procedimiento y generar el LOG con los nuevos IDs. Ejecutar cada entrega una sola vez.
 6. Simular el incidente solo después de verificar el LOG. Revisar el estado y las auditorías.
 7. Inspeccionar los tres medios nuevos. La versión 07 probada y publicada está diseñada para sustituir una copia de prueba existente (`AquaCallao_Recuperada`) cuyo último restore previo era FULL 1003 con RECOVERY; después de la restauración histórica ya no cumple esa precondición. En otro entorno se deben adaptar los nombres, rutas, archivos lógicos, IDs y precondiciones a copias independientes; no retirar las protecciones sobre los destinos reales. No hay un flujo automatizado de instalación/restauración desde cero probado.
@@ -256,7 +256,8 @@ Las capturas originales P00 a P11 se conservan como historial de pruebas, inclui
 | [P16 — Diagnóstico histórico de seguridad](evidencias/jorge/P16_DiagnosticoSeguridad.webp) | Estado inicial: usuarios esperados no encontrados. |
 | [P17 — Integración de reportes](evidencias/jorge/P17_IntegracionReporte.webp) | Procedimiento presente, reporte 425 L / 375 L; validación OK. |
 | [P18 — Seguridad implementada](evidencias/jorge/P18_SeguridadImplementada.webp) | Seis membresías y permisos efectivos evaluados en ambas bases. |
-| [P19 — Validación posterior](evidencias/jorge/P19_ValidacionPosterior.webp) | Datos, auditoría y cadena de restauración OK después de integrar los módulos. |
+| [P19 — Validación posterior](evidencias/jorge/P19_ValidacionPosterior.webp) | Datos, auditoría y cadena de restauración OK después de integrar los módulos; primeras cinco filas del inventario. |
+| [P20 — Validación final de objetos](evidencias/jorge/P20_ValidacionFinalObjetos.png) | Filas 6–13 del inventario, trigger habilitado y seis membresías de roles; complementa P19. |
 
 ## 8. Video de sustentación
 

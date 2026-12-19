@@ -12,6 +12,6 @@
 
 En la prueba, ambas bases quedaron ONLINE y FULL. La restauración llegó al final del LOG anterior al incidente; no se utilizó STOPAT. La evidencia P02 registra el modelo FULL y P12 muestra el estado de ambas bases tras la recuperación.
 
-La versión corregida de 02_Configuracion.sql, probada en la instancia de evaluación y pendiente de publicación al cierre de esta documentación, verifica el modelo en su configuración predeterminada (autorización = 0) y restringe el cambio a un laboratorio existente y expresamente autorizado. La versión anterior publicada puede modificar el modelo de AquaCallao: no repetir su ejecución sobre la base histórica.
+La versión corregida de `02_Configuracion.sql`, probada en la instancia de evaluación, verifica el modelo en su configuración predeterminada (`@AutorizarCambio = 0`) y restringe el cambio a un laboratorio existente y expresamente autorizado. Antes de ejecutarla, comprobar que el archivo coincida con esa versión; no cambiar el modelo de la base histórica.
 
 Referencia: [Modelos de recuperación de SQL Server — Microsoft Learn](https://learn.microsoft.com/es-es/sql/relational-databases/backup-restore/recovery-models-sql-server).
