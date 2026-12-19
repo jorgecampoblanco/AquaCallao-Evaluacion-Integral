@@ -3,8 +3,6 @@
 **Curso:** Programación Avanzada de Base de Datos (30627) · ISIL · Sesión 16  
 **Motor:** Microsoft SQL Server / SQL Server Management Studio
 
-**Estado de la evaluación (19/12/2026):** restauración encadenada, validación de datos e integración posterior de reportes y seguridad completadas en las dos bases de prueba.
-
 ## Integrantes y responsabilidades
 
 | Integrante | Archivos y responsabilidad |
