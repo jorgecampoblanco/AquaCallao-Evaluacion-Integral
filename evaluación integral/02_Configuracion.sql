@@ -1,41 +1,50 @@
-/* 
-    Verificar la instancia de laboratorio, comprobar el modo
-    de recuperación actual en sys.databases y configurar FULL
-    antes del primer respaldo completo.
-    Evidencia:   02_modo_recuperacion.png
- */
-
 USE master;
-GO
 SET NOCOUNT ON;
 
--- 1. Validar que la base de datos exista en la instancia
-IF DB_ID(N'AquaCallao') IS NULL
-    THROW 50021, 'No existe la base de datos AquaCallao en esta instancia.', 1;
+DECLARE @Base sysname = N'AquaCallao';
+DECLARE @AutorizarCambio bit = 0;
+DECLARE @Modelo nvarchar(60);
+DECLARE @Estado nvarchar(60);
 
--- 2. Consultar instancia y modo de recuperación ANTES del cambio
-SELECT
-    'ANTES' AS Momento,
-    @@SERVERNAME AS Instancia,
-    name AS BaseDatos,
-    state_desc AS Estado,
-    recovery_model_desc AS ModoRecuperacion
-FROM sys.databases
-WHERE name = N'AquaCallao';
+IF @Base NOT IN (N'AquaCallao', N'AquaCallao_Recuperada', N'AquaCallao_Laboratorio')
+BEGIN
+    RAISERROR(N'Base de datos no admitida.', 16, 1);
+    RETURN;
+END;
 
--- 3. Configurar modo de recuperación FULL
-ALTER DATABASE AquaCallao
-SET RECOVERY FULL;
-GO
+SELECT @Estado = state_desc, @Modelo = recovery_model_desc
+FROM sys.databases WHERE name = @Base;
 
--- 4. Confirmar configuración (Captura: 02_modo_recuperacion.png)
-SELECT
-    'DESPUES' AS Momento,
-    @@SERVERNAME AS Instancia,
-    name AS BaseDatos,
-    state_desc AS Estado,
-    recovery_model_desc AS ModoRecuperacion,
-    SYSDATETIME() AS FechaVerificacion
-FROM sys.databases
-WHERE name = N'AquaCallao';
-GO
+IF ISNULL(@Estado, N'') <> N'ONLINE'
+BEGIN
+    RAISERROR(N'La base de datos no existe o no esta ONLINE.', 16, 1);
+    RETURN;
+END;
+
+SELECT name AS BaseDatos, state_desc AS Estado,
+       recovery_model_desc AS ModeloRecuperacion,
+       log_reuse_wait_desc AS ReutilizacionLog
+FROM sys.databases WHERE name = @Base;
+
+IF @Modelo <> N'FULL' AND @AutorizarCambio = 1
+BEGIN
+    IF @Base <> N'AquaCallao_Laboratorio' OR @@TRANCOUNT <> 0
+    BEGIN
+        RAISERROR(N'El cambio solo se permite en el laboratorio autorizado, sin transacciones.', 16, 1);
+        RETURN;
+    END;
+    ALTER DATABASE [AquaCallao_Laboratorio] SET RECOVERY FULL;
+END;
+
+SELECT name AS BaseDatos, state_desc AS Estado,
+       recovery_model_desc AS ModeloRecuperacion,
+       CASE WHEN recovery_model_desc = N'FULL' THEN N'Configuracion FULL correcta'
+            ELSE N'Revisar modelo de recuperacion' END AS Resultado
+FROM sys.databases WHERE name = @Base;
+
+SELECT TOP (10) backup_set_id AS IDBackup, [type] AS Tipo,
+       backup_start_date AS Inicio, backup_finish_date AS Fin,
+       first_lsn AS FirstLSN, last_lsn AS LastLSN
+FROM msdb.dbo.backupset
+WHERE database_name = @Base AND [type] IN ('D', 'I', 'L')
+ORDER BY backup_finish_date DESC, backup_set_id DESC;
