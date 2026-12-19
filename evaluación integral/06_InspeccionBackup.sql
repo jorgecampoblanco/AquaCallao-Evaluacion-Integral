@@ -1,93 +1,46 @@
-/*
-   EVALUACION INTEGRAL - AQUACALLAO
-   Archivo: 06_InspeccionBackup.sql
-   Responsable: Farid Alessandro Mori Barrientos
-
-   Inspeccion previa de los medios FULL, DIFFERENTIAL y LOG.
-   IMPORTANTE:
-   1. Primero ejecutar HEADERONLY y anotar la columna Position.
-   2. Copiar las posiciones reales en las variables FILE de abajo.
-   3. Volver a ejecutar el archivo para FILELISTONLY / VERIFYONLY.
-   No se presupone FILE = 1: un medio puede contener varios conjuntos.
-*/
-
+/* AquaCallao - Evaluacion Integral
+   Farid - 06_InspeccionBackup.sql
+   Inspeccion de respaldos. No restaura bases de datos.
+   Ejecutar el archivo completo en la misma instancia. */
 USE master;
 GO
-SET NOCOUNT ON;
+DECLARE @RutaFull nvarchar(4000),
+        @RutaDiff nvarchar(4000),
+        @RutaLog nvarchar(4000);
 
-DECLARE @RutaCompleto nvarchar(4000) = N'C:\Backups\AquaCallao_Full.bak';
-DECLARE @RutaDiferencial nvarchar(4000) = N'C:\Backups\AquaCallao_Diff.bak';
-DECLARE @RutaLog nvarchar(4000) = N'C:\Backups\AquaCallao_Log.trn';
+SELECT @RutaFull = M.physical_device_name
+FROM msdb.dbo.backupset B
+JOIN msdb.dbo.backupmediafamily M ON B.media_set_id = M.media_set_id
+WHERE B.backup_set_id = 1003;
 
--- Completar SOLO con Position obtenida de HEADERONLY para cada medio.
-DECLARE @FileCompleto int = NULL;
-DECLARE @FileDiferencial int = NULL;
-DECLARE @FileLog int = NULL;
+SELECT @RutaDiff = M.physical_device_name
+FROM msdb.dbo.backupset B
+JOIN msdb.dbo.backupmediafamily M ON B.media_set_id = M.media_set_id
+WHERE B.backup_set_id = 1004;
 
-PRINT '=== 1. FULL: HEADERONLY (identificar Position y metadatos) ===';
-RESTORE HEADERONLY FROM DISK = @RutaCompleto;
+SELECT @RutaLog = M.physical_device_name
+FROM msdb.dbo.backupset B
+JOIN msdb.dbo.backupmediafamily M ON B.media_set_id = M.media_set_id
+WHERE B.backup_set_id = 1005;
 
-PRINT '=== 2. DIFFERENTIAL: HEADERONLY (identificar Position y base) ===';
-RESTORE HEADERONLY FROM DISK = @RutaDiferencial;
+IF @RutaFull IS NULL OR @RutaDiff IS NULL OR @RutaLog IS NULL
+BEGIN
+    RAISERROR('No se encontraron los tres respaldos en msdb.', 16, 1);
+    RETURN;
+END;
 
-PRINT '=== 3. LOG: HEADERONLY (identificar Position y LSN) ===';
+PRINT '1. Cabecera FULL';
+RESTORE HEADERONLY FROM DISK = @RutaFull;
+PRINT '2. Cabecera DIFERENCIAL';
+RESTORE HEADERONLY FROM DISK = @RutaDiff;
+PRINT '3. Cabecera LOG';
 RESTORE HEADERONLY FROM DISK = @RutaLog;
+PRINT '4. Archivos logicos del FULL';
+RESTORE FILELISTONLY FROM DISK = @RutaFull WITH FILE = 1;
+PRINT '5. Verificacion FULL';
+RESTORE VERIFYONLY FROM DISK = @RutaFull WITH FILE = 1, CHECKSUM;
+PRINT '6. Verificacion DIFERENCIAL';
+RESTORE VERIFYONLY FROM DISK = @RutaDiff WITH FILE = 1, CHECKSUM;
+PRINT '7. Verificacion LOG';
+RESTORE VERIFYONLY FROM DISK = @RutaLog WITH FILE = 1, CHECKSUM;
 GO
-
-/*
-   DESPUES DE REVISAR HEADERONLY:
-   Asignar @FileCompleto, @FileDiferencial y @FileLog con los valores reales.
-   Ejecutar este segundo bloque. No copiar una Position de otro medio.
-*/
-DECLARE @RutaCompleto2 nvarchar(4000) = N'C:\Backups\AquaCallao_Full.bak';
-DECLARE @RutaDiferencial2 nvarchar(4000) = N'C:\Backups\AquaCallao_Diff.bak';
-DECLARE @RutaLog2 nvarchar(4000) = N'C:\Backups\AquaCallao_Log.trn';
-
-DECLARE @FileCompleto2 int = NULL;
-DECLARE @FileDiferencial2 int = NULL;
-DECLARE @FileLog2 int = NULL;
-DECLARE @SQL nvarchar(max);
-
-IF @FileCompleto2 IS NULL OR @FileDiferencial2 IS NULL OR @FileLog2 IS NULL
-    THROW 51001, N'Complete las tres posiciones FILE con los valores reales de HEADERONLY y vuelva a ejecutar este bloque.', 1;
-
-IF @FileCompleto2 < 1 OR @FileDiferencial2 < 1 OR @FileLog2 < 1
-    THROW 51002, N'Las posiciones FILE deben ser enteros positivos.', 1;
-
-PRINT '=== 4. FULL: FILELISTONLY ===';
-SET @SQL = N'RESTORE FILELISTONLY FROM DISK = N''' +
-           REPLACE(@RutaCompleto2, N'''', N'''''') +
-           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileCompleto2) + N';';
-EXEC sys.sp_executesql @SQL;
-
-PRINT '=== 5. FULL: VERIFYONLY ===';
-SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
-           REPLACE(@RutaCompleto2, N'''', N'''''') +
-           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileCompleto2) + N', CHECKSUM;';
-EXEC sys.sp_executesql @SQL;
-
-PRINT '=== 6. DIFFERENTIAL: VERIFYONLY ===';
-SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
-           REPLACE(@RutaDiferencial2, N'''', N'''''') +
-           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileDiferencial2) + N', CHECKSUM;';
-EXEC sys.sp_executesql @SQL;
-
-PRINT '=== 7. LOG: VERIFYONLY ===';
-SET @SQL = N'RESTORE VERIFYONLY FROM DISK = N''' +
-           REPLACE(@RutaLog2, N'''', N'''''') +
-           N''' WITH FILE = ' + CONVERT(nvarchar(12), @FileLog2) + N', CHECKSUM;';
-EXEC sys.sp_executesql @SQL;
-
-/*
-   Revisar manualmente:
-   - DatabaseName y BackupType: D = completo, I = diferencial, L = log.
-   - Position es la posicion real que se asigna a FILE.
-   - El FULL no debe ser COPY_ONLY y debe ser la base del diferencial.
-   - DifferentialBaseLSN y DifferentialBaseGUID del DIFF deben corresponder
-     al FULL seleccionado.
-   - Revisar FirstLSN / LastLSN para la continuidad del LOG despues del DIFF.
-   - Los LogicalName y Type del FULL se usan en MOVE del archivo 07.
-   - VERIFYONLY comprueba legibilidad, pero no garantiza una cadena restaurable.
-   - Si un medio contiene varios conjuntos, inspeccionar y verificar cada
-     Position elegida; no asumir que la primera fila es la correcta.
-*/
