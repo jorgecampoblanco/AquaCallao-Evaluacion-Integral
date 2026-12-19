@@ -260,7 +260,7 @@ Las capturas originales P00 a P11 se conservan como historial de pruebas, inclui
 
 ## 8. Video de sustentación
 
-Video público de YouTube:
+Video público de YouTube: https://youtu.be/NZN56bLlZX0
 
 ## 9. Conclusiones
 
