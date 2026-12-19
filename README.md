@@ -3,10 +3,6 @@
 ## Datos del proyecto
 
 - **Curso:** Programación Avanzada de Base de Datos
-- **Código:** 30627
-- **Grupo:** 02
-- **Periodo:** 2026-2
-- **Motor:** Microsoft SQL Server
 - **Base de origen:** `AquaCallao`
 - **Base recuperada:** `AquaCallao_Recuperada`
 
@@ -109,7 +105,7 @@ Los resultados locales anteriores y la integración pendiente se distinguen en [
 
 ## 8. Video de sustentación
 
-Enlace público de YouTube: **pendiente de agregar**.
+Enlace público de YouTube: 
 
 ## 9. Conclusiones
 
