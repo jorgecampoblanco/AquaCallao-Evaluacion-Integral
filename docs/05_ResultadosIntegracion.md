@@ -2,40 +2,59 @@
 
 **Responsable:** Jorge Raúl Campoblanco Noriega
 
-La prueba utiliza la cisterna 1 (ABC-123) de AquaCallao, con capacidad de 2000 L y saldo inicial de 0 L. Se comprueba la consistencia entre las cargas, las entregas, el saldo registrado y la auditoría antes del incidente y después de restaurar la base.
+La prueba utiliza la cisterna 1 (ABC-123) de AquaCallao, con capacidad de 2000 L y saldo inicial de 0 L. Este documento diferencia los resultados locales registrados de la ejecución conjunta de la cadena de recuperación.
 
-## Estados esperados
+## Estados previstos
 
-| Etapa | Momento | Cargas | Litros cargados | Entregas | Litros entregados | Saldo registrado | Saldo calculado | Diferencia | Resultado obtenido |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 0 | Base inicial | 0 | 0 | 0 | 0 | 0 | 0 | 0 | OK, prueba local |
-| 1 | Primera entrega y respaldo completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 | OK, prueba local |
-| 2 | Segunda entrega y diferencial | 1 | 1000 | 2 | 350 | 650 | 650 | 0 | OK, prueba local |
-| 3 | Tercera entrega y respaldo del log | 1 | 1000 | 3 | 375 | 625 | 625 | 0 | OK, prueba local |
-| 4 | Incidente confirmado | 1 | 1000 | 3 | 425 | 625 | 575 | 50 | OK, prueba local |
-| 1 | Restauración del completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 | OK, prueba local |
-| 2 | Restauración con diferencial, si se ejecuta | 1 | 1000 | 2 | 350 | 650 | 650 | 0 | Pendiente |
-| 3 | Restauración con log previo, si se ejecuta | 1 | 1000 | 3 | 375 | 625 | 625 | 0 | Pendiente |
+| Etapa | Momento | Cargas | Litros cargados | Entregas | Litros entregados | Saldo registrado | Saldo calculado | Diferencia |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | Base inicial | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | Primera entrega y FULL | 1 | 1000 | 1 | 300 | 700 | 700 | 0 |
+| 2 | Segunda entrega y DIFFERENTIAL | 1 | 1000 | 2 | 350 | 650 | 650 | 0 |
+| 3 | Tercera entrega y LOG | 1 | 1000 | 3 | 375 | 625 | 625 | 0 |
+| 4 | Incidente en el origen | 1 | 1000 | 3 | 425 | 625 | 575 | 50 |
+| Destino FULL | Recuperación del completo | 1 | 1000 | 1 | 300 | 700 | 700 | 0 |
+| Destino DIFF | Recuperación diferencial | 1 | 1000 | 2 | 350 | 650 | 650 | 0 |
+| Destino LOG | Recuperación hasta el LOG previo al incidente | 1 | 1000 | 3 | 375 | 625 | 625 | 0 |
 
-## Ejecución de la validación
+Los valores anteriores son los resultados esperados del escenario, no una nueva ejecución conjunta.
 
-El script `08_Validacion.sql` utiliza `@Etapa` para seleccionar el estado de la tabla anterior. Se ejecuta con `USE AquaCallao` sobre el origen y con `USE AquaCallao_Recuperada` una vez restaurada la copia completa. Si la restauración incluye el diferencial o el log, se selecciona su etapa correspondiente.
+## Resultados locales registrados
 
-La consulta de resumen compara los conteos, totales, cantidades de cada entrega y saldos. La diferencia se calcula restando el saldo de los movimientos al saldo almacenado en Cisterna. En la etapa 4, un resultado OK indica que se detectó el desfase de 50 L previsto en el incidente. El resultado también se contrasta en las consultas de detalle.
+En el ensayo local documentado el 17/12/2026, las etapas 0 a 4 y la restauración FULL mostraron `ValidacionDatos` y `ValidacionAuditoria` en OK. El historial registró respaldos FULL, DIFFERENTIAL y LOG. El incidente modificó la entrega original de 300 a 350 L y produjo una diferencia de 50 L.
 
-La auditoría debe mostrar los INSERT de las entregas confirmadas y, solo en el origen afectado, el UPDATE de 300 a 350 L asociado al mismo EntregaID. Se revisa el estado del trigger y la existencia de los objetos de PA3 y PA4 instalados antes del respaldo. Los usuarios y los roles se comprueban junto con Farid cuando existan en la base. La consulta de miembros de roles puede devolver cero filas si la seguridad no se ha instalado.
+Las capturas existentes se conservan en [evidencias/jorge](../evidencias/jorge/):
 
-## Evidencias de integración
+- [P11a_Origen.webp](../evidencias/jorge/P11a_Origen.webp): origen afectado.
+- [P11b_Recuperada.webp](../evidencias/jorge/P11b_Recuperada.webp): recuperación FULL del ensayo local.
 
-| Captura prevista | Contenido | Estado |
+Estas capturas no prueban una restauración encadenada FULL + DIFFERENTIAL + LOG.
+
+## Integración pendiente de ejecución conjunta
+
+Antes de ejecutar `07_Restauracion.sql` deben confirmarse:
+
+1. Las rutas físicas de los medios.
+2. La posición real de cada conjunto mediante `RESTORE HEADERONLY`.
+3. Los nombres lógicos mediante `RESTORE FILELISTONLY`.
+4. La correspondencia `DifferentialBaseLSN` y `DifferentialBaseGUID` entre FULL y DIFFERENTIAL.
+5. La continuidad de los LSN de los respaldos LOG.
+
+`RESTORE VERIFYONLY` comprueba legibilidad, pero no demuestra por sí solo la continuidad de la cadena.
+
+Para validar el destino recuperado hasta LOG, seleccionar `@Etapa = 3` en `08_Validacion.sql`, ejecutado sobre `AquaCallao_Recuperada`. Se espera una carga de 1000 L, tres entregas por 375 L, saldo registrado y calculado de 625 L y diferencia 0. La auditoría debe contener tres INSERT y no el UPDATE de contingencia 300 a 350 L.
+
+## Evidencias pendientes
+
+| Evidencia | Contenido | Estado |
 |---|---|---|
-| [P11a_Origen.webp](../evidencias/jorge/P11a_Origen.webp) | Resumen y detalle del origen afectado (etapa 4) | OK, local |
-| [P11b_Recuperada.webp](../evidencias/jorge/P11b_Recuperada.webp) | Resumen y detalle del destino (etapa 1, completo) | OK, local |
-| P12a_Objetos.png | Objetos y auditoría del destino | Pendiente |
+| P12a_Objetos.png | Objetos y auditoría del destino después de restaurar la cadena | Pendiente |
 | P12b_Permisos.png | Usuarios y roles del destino, cuando corresponda | Pendiente |
+| Captura de validación LOG | Resultado de etapa 3 sobre destino recuperado con LOG | Pendiente |
+| Video de sustentación | Enlace público de YouTube | Pendiente |
 
-En el ensayo local del 17/12/2026, las etapas 0 a 4 y la recuperación del completo mostraron ValidacionDatos y ValidacionAuditoria en OK. El historial registra el completo de las 06:06:25, el diferencial de las 06:11:21 y el log de las 06:15:39. El incidente modificó EntregaID 1 de 300 a 350 L a las 06:25:30 y registró un desfase de 50 L. La base AquaCallao_Recuperada quedó ONLINE y validó el estado del completo (300 L entregados, 700 L de saldo y un INSERT sin UPDATE). Las capturas de este ensayo están en [evidencias/jorge](../evidencias/jorge/). Falta la captura específica de todos los objetos recuperados y contrastar los resultados con la ejecución conjunta.
+No se han generado capturas ni resultados para completar estos pendientes.
 
 ## Interpretación
 
-La restauración local del respaldo completo recuperó la entrega original de 300 L, un saldo de 700 L y su auditoría INSERT. Las dos entregas posteriores no pertenecen a ese respaldo. La restauración con diferencial y log todavía no está implementada en `07_Restauracion.sql`; por ahora, ese script restaura únicamente el respaldo completo. Si la consigna exige recuperar también las etapas posteriores, Farid deberá ampliar la restauración para aplicar FULL con NORECOVERY, luego DIFFERENTIAL con NORECOVERY y finalmente LOG con RECOVERY, usando las rutas y posiciones verificadas en `06_InspeccionBackup.sql` y el historial. Los resultados reales se completarán después de la ejecución conjunta.
+La restauración FULL recupera el estado de la primera entrega. Para alcanzar el estado inmediatamente anterior al incidente se requiere aplicar el diferencial correspondiente y el respaldo de log correcto, manteniendo la base en `NORECOVERY` hasta el último paso. La integración documental queda preparada, pero la restauración encadenada y su validación conjunta deben registrarse cuando se ejecuten en SQL Server.
