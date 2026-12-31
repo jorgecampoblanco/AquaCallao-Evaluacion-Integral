@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AquaCallao</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong
+          ><span class="mark"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0C20 11 14 6 12 2ZM8 15q0 4 4 4"
+              /></svg></span
+          >AquaCallao</strong
+        ><span class="tag">Demostración local</span>
+      </div>
+    </header>
+    <main>
+      <span class="eyebrow">ABC-123　 /　 Capacidad de 2 000 L</span>
+      <h1>Control de cisterna</h1>
+      <p>
+        Compara el saldo registrado con las entregas antes y después de
+        recuperar la base de datos.
+      </p>
+      <nav class="panel" aria-label="Etapa del ensayo">
+        <button>Antes del incidente</button><button>Contingencia</button
+        ><button>Recuperación</button>
+      </nav>
+      <div aria-live="polite">
+        <div class="metrics" id="metrics"></div>
+        <div class="split">
+          <section class="panel">
+            <h2>Balance de agua</h2>
+            <div id="balance"></div>
+            <p class="hint" id="result"></p>
+          </section>
+          <section class="panel">
+            <h2>Movimientos</h2>
+            <div id="moves"></div>
+          </section>
+        </div>
+      </div>
+      <section class="panel">
+        <h2>Cadena de restauración</h2>
+        <p>Ensayo del 19 de diciembre de 2026 · AquaCallao_Recuperada</p>
+        <ol class="cards">
+          <li>Completa · 1003<small>NORECOVERY</small></li>
+          <li>Diferencial · 1004<small>NORECOVERY</small></li>
+          <li>Registro · 1005<small>RECOVERY</small></li>
+        </ol>
+      </section>
+      <footer>AquaCallao　 /　 Proyecto académico · ISIL</footer>
+    </main>
+  </body>
+</html>

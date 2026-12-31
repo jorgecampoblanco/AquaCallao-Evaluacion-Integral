@@ -1,5 +1,12 @@
 # AquaCallao — Evaluación Integral 2026-2
 
+## Vista interactiva
+
+Compara los tres estados de la cisterna ABC-123 con los datos de [la prueba de integración](docs/05_ResultadosIntegracion.md). La diferencia pasa de 50 L durante la contingencia a 0 L en la copia recuperada. El panel ilustra el ensayo documentado y no ejecuta restauraciones.
+
+Abre [demo/index.html](demo/index.html) desde una copia descargada del repositorio. También puedes ejecutar `python -m http.server 8000` en la raíz y entrar a http://localhost:8000/demo/. Los archivos están incluidos y funcionan sin instalar dependencias. La demostración es independiente de SQL Server y no modifica la base de datos.
+
+
 **Curso:** Programación Avanzada de Base de Datos (30627) · ISIL · Sesión 16  
 **Motor:** Microsoft SQL Server / SQL Server Management Studio
 
@@ -277,3 +284,4 @@ Video público de YouTube: https://youtu.be/NZN56bLlZX0
 - `evaluación integral/`: scripts de datos, respaldos, contingencia, recuperación y validación.
 - `docs/`: diagnóstico, estrategia, modelos de recuperación y resultados.
 - `evidencias/jorge/`: capturas de los hitos y resultados.
+
