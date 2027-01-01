@@ -429,3 +429,44 @@ li small {
     grid-template-columns: 1fr;
   }
 }
+
+.icon {
+  display: inline-block;
+  fill: currentColor;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  flex: none;
+  pointer-events: none;
+}
+
+nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+}
+nav button .icon {
+  font-size: 17px;
+}
+nav button:active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav button {
+    transition:
+      background-color 0.16s,
+      color 0.16s;
+  }
+}
+
+@media (max-width: 720px) {
+  nav.panel {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  nav button {
+    justify-content: flex-start;
+  }
+}

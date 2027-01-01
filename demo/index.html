@@ -8,6 +8,31 @@
     <script defer src="app.js"></script>
   </head>
   <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+      width="0"
+      height="0"
+      style="position: absolute"
+    >
+      <!-- Font Awesome Free 7.3.1 by Fonticons, Inc. https://fontawesome.com/ • SVG icons licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ -->
+      <symbol id="fa-CircleCheck" viewBox="0 0 512 512">
+        <path
+          d="M256 512a256 256 0 1 1 0-512 256 256 0 1 1 0 512zM374 145.7c-10.7-7.8-25.7-5.4-33.5 5.3L221.1 315.2 169 263.1c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l72 72c5 5 11.8 7.5 18.8 7s13.4-4.1 17.5-9.8L379.3 179.2c7.8-10.7 5.4-25.7-5.3-33.5z"
+        />
+      </symbol>
+      <symbol id="fa-TriangleExclamation" viewBox="0 0 512 512">
+        <path
+          d="M256 0c14.7 0 28.2 8.1 35.2 21l216 400c6.7 12.4 6.4 27.4-.8 39.5S486.1 480 472 480L40 480c-14.1 0-27.2-7.4-34.4-19.5s-7.5-27.1-.8-39.5l216-400c7-12.9 20.5-21 35.2-21zm0 352a32 32 0 1 0 0 64 32 32 0 1 0 0-64zm0-192c-18.2 0-32.7 15.5-31.4 33.7l7.4 104c.9 12.5 11.4 22.3 23.9 22.3 12.6 0 23-9.7 23.9-22.3l7.4-104c1.3-18.2-13.1-33.7-31.4-33.7z"
+        />
+      </symbol>
+      <symbol id="fa-ClockRotateLeft" viewBox="0 0 576 512">
+        <path
+          d="M288 64c106 0 192 86 192 192S394 448 288 448c-65.2 0-122.9-32.5-157.6-82.3-10.1-14.5-30.1-18-44.6-7.9s-18 30.1-7.9 44.6C124.1 468.6 201 512 288 512 429.4 512 544 397.4 544 256S429.4 0 288 0C202.3 0 126.5 42.1 80 106.7L80 80c0-17.7-14.3-32-32-32S16 62.3 16 80l0 112c0 17.7 14.3 32 32 32l24.6 0c.5 0 1 0 1.5 0l86 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-38.3 0C154.9 102.6 217 64 288 64zm24 88c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 104c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65 0-94.1z"
+        />
+      </symbol>
+    </svg>
     <header>
       <div>
         <strong
@@ -36,8 +61,27 @@
         recuperar la base de datos.
       </p>
       <nav class="panel" aria-label="Etapa del ensayo">
-        <button>Antes del incidente</button><button>Contingencia</button
-        ><button>Recuperación</button>
+        <button>
+          <svg class="icon i-CircleCheck" aria-hidden="true" focusable="false">
+            <use href="#fa-CircleCheck" /></svg
+          >Antes del incidente</button
+        ><button>
+          <svg
+            class="icon i-TriangleExclamation"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <use href="#fa-TriangleExclamation" /></svg
+          >Contingencia</button
+        ><button>
+          <svg
+            class="icon i-ClockRotateLeft"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <use href="#fa-ClockRotateLeft" /></svg
+          >Recuperación
+        </button>
       </nav>
       <div aria-live="polite">
         <div class="metrics" id="metrics"></div>
